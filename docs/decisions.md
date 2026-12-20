@@ -255,6 +255,7 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 ## Open questions
 - [ ] What does Builder Prime's current after-hours agent handle today? (Ask Larry.)
 - [ ] Which backlog item do Lindsey and Jonathan most want first? (Ask Larry.)
+- [ ] Calls the MCP SDK rejects at input validation (unknown keys, bad contact id) never reach our handler, so they are not in `mcp_tool_calls`. Log them too (D-036 says every call).
 - [ ] Does Inngest Cloud honour event-id dedupe? The dev server did not (what-broke, 2026-12-20). Check when accounts are connected.
 - [x] Can HubSpot's API book a meeting? Yes, through meeting links (D-039).
 - [ ] Which email service sends replies (for example Resend)? Decide in step 7.
