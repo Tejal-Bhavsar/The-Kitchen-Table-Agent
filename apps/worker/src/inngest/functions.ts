@@ -1,13 +1,17 @@
 import { Inngest, NonRetriableError } from "inngest";
 import type { Db } from "../db.ts";
 import type { ContactReader } from "../ingest/contacts.ts";
-import { InvalidLeadError, markDeadLetter, processLeadEvent } from "../ingest/process-lead.ts";
+import { ContactNotFoundError } from "../ingest/contacts.ts";
+import { InvalidLeadError, markDeadLetter, markFailed, processLeadEvent } from "../ingest/process-lead.ts";
 import { LEAD_RECEIVED, type EventQueue, type LeadReceivedData } from "../ingest/receive-webhook.ts";
 
 export const inngest = new Inngest({ id: "kitchen-table-agent" });
 
 /** Tries after the first attempt before an event goes to the dead-letter list. */
 export const LEAD_RETRIES = 4;
+
+/** A contact HubSpot still cannot find on this try is a permanent failure, not a blip. */
+export const LEAD_NOT_FOUND_TRIES = 3;
 
 /** The webhook's queue, backed by Inngest. Event ids make repeated sends harmless. */
 export const inngestQueue: EventQueue = {
@@ -29,14 +33,25 @@ export function createFunctions(deps: { db: Db; contacts: ContactReader }) {
       // After the last retry fails, park the event for a person to look at.
       onFailure: async ({ event, error }) => handleLeadFailure(deps.db, event.data.event.data, error),
     },
-    async ({ event, step }) => {
+    async ({ event, step, attempt }) => {
       const data = event.data as LeadReceivedData;
+      // Ids only, never the token or contact details: enough to spot a wrong-account key.
+      const where = { webhookEventId: data.webhookEventId, portalId: data.portalId ?? null, hubspotContactId: data.hubspotContactId, attempt };
+      console.info(JSON.stringify({ msg: "lead event", ...where }));
       return step.run("create-lead", async () => {
         try {
           return await processLeadEvent(data, deps);
         } catch (err) {
           // Bad data will not fix itself: stop retrying and go straight to dead-letter.
           if (err instanceof InvalidLeadError) throw new NonRetriableError(err.message, { cause: err });
+          if (err instanceof ContactNotFoundError) {
+            console.warn(JSON.stringify({ msg: "contact not found", ...where, request: err.request }));
+            if (attempt + 1 >= LEAD_NOT_FOUND_TRIES) {
+              const reason = notFoundReason(data, attempt + 1);
+              await markFailed(deps.db, data.webhookEventId, reason);
+              throw new NonRetriableError(reason, { cause: err });
+            }
+          }
           throw err;
         }
       });
@@ -44,6 +59,15 @@ export function createFunctions(deps: { db: Db; contacts: ContactReader }) {
   );
 
   return [createLead];
+}
+
+/** Names both accounts to check, so whoever reads it knows what to fix. */
+export function notFoundReason(data: LeadReceivedData, tries: number): string {
+  const portal = data.portalId ? `portal ${data.portalId}` : "an unknown portal";
+  return (
+    `Contact ${data.hubspotContactId} not found after ${tries} tries. The webhook came from ${portal}; ` +
+    "check that HUBSPOT_SERVICE_KEY belongs to that same HubSpot account."
+  );
 }
 
 /**

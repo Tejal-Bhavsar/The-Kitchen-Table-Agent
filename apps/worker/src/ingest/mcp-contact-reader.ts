@@ -1,6 +1,6 @@
 import { Client } from "@modelcontextprotocol/client";
 import { InMemoryTransport, type McpServer } from "@modelcontextprotocol/server";
-import type { ContactReader } from "./contacts.ts";
+import { ContactNotFoundError, type ContactReader } from "./contacts.ts";
 
 /**
  * Reads contacts through the HubSpot MCP server, in the same process (D-008).
@@ -18,8 +18,9 @@ export async function createMcpContactReader(server: McpServer): Promise<Contact
       const res = await client.callTool({ name: "hubspot_get_contact", arguments: { contactId: hubspotContactId } });
       if (res.isError) {
         const text = (res.content as Array<{ type: string; text?: string }>)[0]?.text ?? "HubSpot read failed";
-        // Not found or bad input will not fix itself; anything else is retried by the queue.
-        throw new Error(text);
+        const error = (res.structuredContent as { error?: { kind?: string; request?: string | null } } | undefined)?.error;
+        if (error?.kind === "not_found") throw new ContactNotFoundError(text, error.request ?? null);
+        throw new Error(text); // retried by the queue
       }
       const contact = (res.structuredContent as { contact?: { id: string; properties: Record<string, string | null> } })?.contact;
       if (!contact) throw new Error("MCP server returned no contact");

@@ -21,10 +21,13 @@ export class HubSpotError extends Error {
   override readonly name = "HubSpotError";
   readonly kind: HubSpotErrorKind;
   readonly status: number | undefined;
-  constructor(kind: HubSpotErrorKind, message: string, status?: number) {
+  /** Method and path that failed, e.g. "GET /crm/v3/objects/contacts/101". Never the token or query values. */
+  readonly request: string | undefined;
+  constructor(kind: HubSpotErrorKind, message: string, status?: number, request?: string) {
     super(message);
     this.kind = kind;
     this.status = status;
+    this.request = request;
   }
   /** Worth retrying later: HubSpot was busy or down, not a mistake on our side. */
   get retryable() {
@@ -130,12 +133,15 @@ export class HubSpotClient {
         signal: AbortSignal.timeout(this.timeoutMs),
       });
     } catch {
-      throw new HubSpotError("unavailable", "Could not reach HubSpot");
+      throw new HubSpotError("unavailable", "Could not reach HubSpot", undefined, requestLabel(method, path));
     }
     if (res.ok) return (res.status === 204 ? undefined : await res.json()) as T;
-    throw new HubSpotError(kindFor(res.status), await describe(res), res.status);
+    throw new HubSpotError(kindFor(res.status), await describe(res), res.status, requestLabel(method, path));
   }
 }
+
+/** The path without its query string: the property list is long and adds nothing to a log. */
+const requestLabel = (method: string, path: string) => `${method} ${path.split("?")[0]}`;
 
 function assertContactId(id: string) {
   // Digits only: the id goes into a URL path, so nothing else may get through.
