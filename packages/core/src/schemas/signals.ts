@@ -25,10 +25,20 @@ export const SignalSchema = z.object({
 });
 export type Signal = z.infer<typeof SignalSchema>;
 
+/**
+ * A number worked out for the lead, with where it came from. Like a fact, it
+ * carries a source so the score reason it produces can show evidence (D-024).
+ */
+export const MetricValueSchema = z.object({
+  value: z.number().min(0),
+  source: SourceSchema,
+});
+export type MetricValue = z.infer<typeof MetricValueSchema>;
+
 /** Numbers derived from the lead that intent rules may compare against. */
 export const IntentMetricsSchema = z.object({
   /** Estimated monthly profit lost to slow follow-up, from the calculator. */
-  calculatorMonthlyLossUsd: z.number().min(0).optional(),
+  calculatorMonthlyLossUsd: MetricValueSchema.optional(),
 });
 export type IntentMetrics = z.infer<typeof IntentMetricsSchema>;
 export type MetricKey = keyof IntentMetrics;

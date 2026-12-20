@@ -1,0 +1,132 @@
+# Eval suite 1: scoring (docs/safety.md). Pass bar: 100%.
+#
+# Each case is a lead and the score the real config/scoring.yaml must give it.
+# Plain tests, no model. Run by packages/core/test/scoring-evals.test.ts on
+# every push. Anyone (Revenue Operations included) can add a case here.
+#
+# Shorthand: facts not listed are unknown. Listed facts are known, with a
+# form source. Signals are listed by type. Metric values are in US dollars.
+# If a rule in scoring.yaml changes, update the expected numbers on purpose.
+
+cases:
+  - id: mike_fence
+    about: "Demo story: six-crew Ohio fence company on spreadsheets, finished the calculator, asked for a walkthrough"
+    facts:
+      trade: fencing
+      isContractorBusiness: true
+      crewCount: 6
+      country: US
+      currentTool: { category: spreadsheet }
+      leadsPerMonth: 40
+      avgJobValueUsd: 8000
+    signals: [calculator_completed, demo_requested]
+    metrics: { calculatorMonthlyLossUsd: 9600 }
+    expect: { fit: 85, intent: 50, tier: A }
+
+  - id: homeowner
+    about: "A homeowner looking for someone to build a fence"
+    facts: { trade: homeowner, isContractorBusiness: false, country: US }
+    signals: [demo_requested]
+    expect: { fit: 0, intent: 30, tier: no_fit, disqualifiedBy: [homeowner, not_a_contractor] }
+
+  - id: solo_painter
+    about: "One-person painting business"
+    facts:
+      trade: painting
+      isContractorBusiness: true
+      crewCount: 1
+      country: US
+      currentTool: { category: spreadsheet }
+      leadsPerMonth: 8
+      avgJobValueUsd: 3000
+    signals: [calculator_completed]
+    expect: { fit: 30, intent: 10, tier: C }
+
+  - id: all_unknown
+    about: "We could not find anything about the company"
+    facts: {}
+    expect: { fit: 0, intent: 0, tier: C }
+
+  - id: outside_us
+    about: "Canadian fence company"
+    facts: { trade: fencing, isContractorBusiness: true, crewCount: 4, country: CA }
+    signals: [demo_requested]
+    expect: { fit: 45, intent: 30, tier: no_fit, disqualifiedBy: [outside_us] }
+
+  - id: country_unknown
+    about: "Strong fence company, country not found: not disqualified, rep should ask"
+    facts: { trade: fencing, isContractorBusiness: true, crewCount: 6 }
+    expect: { fit: 55, intent: 0, tier: B }
+
+  - id: new_home_builder
+    about: "Builds new homes, outside Builder Prime's market"
+    facts: { trade: new_home_builder, isContractorBusiness: true, crewCount: 10, country: US }
+    signals: [demo_requested]
+    expect: { fit: 25, intent: 30, tier: no_fit, disqualifiedBy: [new_home_builder] }
+
+  - id: general_contractor
+    about: "General contractor: not disqualified, but earns no trade points"
+    facts: { trade: general_contractor, isContractorBusiness: true, crewCount: 4, country: US, currentTool: { category: spreadsheet } }
+    expect: { fit: 30, intent: 0, tier: C }
+
+  - id: competitor_switcher
+    about: "Window company on a competitor, asking how to switch and when to start"
+    facts:
+      trade: windows_doors
+      isContractorBusiness: true
+      crewCount: 3
+      country: US
+      currentTool: { category: competitor, name: Leap }
+      leadsPerMonth: 25
+      avgJobValueUsd: 12000
+    signals: [asked_switching_question, replied, replied_within_1_hour, timeline_mentioned]
+    expect: { fit: 80, intent: 50, tier: A }
+
+  - id: strong_fit_browsing
+    about: "Large multi-location flooring franchise, no buying signals yet (fit capped at 100)"
+    facts:
+      trade: flooring
+      isContractorBusiness: true
+      crewCount: 8
+      locationCount: 3
+      isFranchise: true
+      country: US
+      currentTool: { category: competitor }
+      leadsPerMonth: 60
+      avgJobValueUsd: 6000
+    expect: { fit: 100, intent: 0, tier: B }
+
+  - id: every_signal
+    about: "Mike after a full conversation: intent capped at 100"
+    facts:
+      trade: fencing
+      isContractorBusiness: true
+      crewCount: 6
+      country: US
+      currentTool: { category: spreadsheet }
+      leadsPerMonth: 40
+      avgJobValueUsd: 8000
+    signals:
+      - calculator_completed
+      - demo_requested
+      - replied
+      - replied_within_1_hour
+      - asked_switching_question
+      - asked_feature_question
+      - timeline_mentioned
+      - meeting_booked
+    metrics: { calculatorMonthlyLossUsd: 9600 }
+    expect: { fit: 85, intent: 100, tier: A }
+
+  - id: small_calculated_loss
+    about: "Calculator loss under $2,000 earns no loss points"
+    facts: { trade: roofing, isContractorBusiness: true, crewCount: 2, country: US }
+    signals: [calculator_completed]
+    metrics: { calculatorMonthlyLossUsd: 1500 }
+    expect: { fit: 30, intent: 10, tier: C }
+
+  - id: pricing_page_only
+    about: "Viewed the pricing page: no rule scores it yet"
+    facts: { trade: concrete_coatings, isContractorBusiness: true, crewCount: 2, country: US }
+    signals: [pricing_page_viewed]
+    expect: { fit: 45, intent: 0, tier: C }

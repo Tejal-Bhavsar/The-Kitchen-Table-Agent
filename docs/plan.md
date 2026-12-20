@@ -15,7 +15,7 @@ Four phases, built inside out: the brain first (no outside services), then the p
 | --- | --- | --- | --- | --- |
 | 1 ✅ | Foundation | Skeleton, README, decision log | Env template with kill switch, approval mode, budget | — |
 | 2 ✅ | Data model and config | Schemas, scoring.yaml, 7-table migration, 17 tests | Known facts need sources; YAML fails loudly | — |
-| 3 | Scoring engine + calculator math | Mike scores A, homeowner no_fit, every rule tested | Eval suite 1; deterministic output | 1 |
+| 3 ✅ | Scoring engine + calculator math | Mike scores A, homeowner no_fit, every rule tested | Eval suite 1; deterministic output | 1 |
 | 4 | Webhooks and queue | A fake HubSpot event creates one lead row even if sent twice | Signature check, dedupe, input validation, dead-letter queue | 2 |
 | 5 | HubSpot MCP server | Claude reads a test contact and writes a score; other fields blocked | Field allowlist, scoped permissions, every call logged | 1.5 |
 | 6 | Fact extraction (Haiku) | ≥90% correct on 20+ companies, 0 invented facts | Safe fetching (SSRF blocked), untrusted-text wrapping, eval suite 2 | 2 |
