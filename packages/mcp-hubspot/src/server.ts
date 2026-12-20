@@ -138,7 +138,11 @@ async function run(
     const blocked = err instanceof HubSpotError && err.kind === "blocked";
     const message = err instanceof Error ? err.message : "Unknown error";
     await finish(blocked ? "blocked" : "error", [], message);
-    if (err instanceof HubSpotError) return failure(message);
+    if (err instanceof HubSpotError) {
+      // The kind travels as data, so callers decide on retries without parsing text.
+      const error = { kind: err.kind, status: err.status ?? null, request: err.request ?? null, retryable: err.retryable };
+      return { ...failure(err.request ? `${message} [${err.request}]` : message), structuredContent: { error } };
+    }
     throw err; // A bug, not a HubSpot answer: let the SDK report it.
   }
 }
