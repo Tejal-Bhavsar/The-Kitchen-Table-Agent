@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { parse as parseYaml } from "yaml";
-import { FACT_KEYS, type FactKey } from "../schemas/facts.js";
-import { METRIC_KEYS, SignalTypeSchema, type MetricKey } from "../schemas/signals.js";
+import { FACT_KEYS, type FactKey } from "../schemas/facts.ts";
+import { METRIC_KEYS, SignalTypeSchema, type MetricKey } from "../schemas/signals.ts";
 
 /**
  * Schema for config/scoring.yaml (D-005).

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
-import { scoreLead } from "../src/scoring/score-lead.js";
-import { TierSchema } from "../src/schemas/score.js";
-import { SignalTypeSchema, type IntentMetrics } from "../src/schemas/signals.js";
-import { makeFacts, realScoringConfig, repoFile, signal } from "./fixtures.js";
+import { scoreLead } from "../src/scoring/score-lead.ts";
+import { TierSchema } from "../src/schemas/score.ts";
+import { SignalTypeSchema, type IntentMetrics } from "../src/schemas/signals.ts";
+import { makeFacts, realScoringConfig, repoFile, signal } from "./fixtures.ts";
 
 /** Eval suite 1 (docs/safety.md): every case in evals/scoring/cases.yaml must pass. */
 

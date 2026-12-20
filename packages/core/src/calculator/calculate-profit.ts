@@ -1,6 +1,6 @@
-import { CalculatorInputSchema, type CalculatorInput } from "../schemas/lead.js";
-import type { IntentMetrics } from "../schemas/signals.js";
-import type { CalculatorConfig } from "./calculator-config.js";
+import { CalculatorInputSchema, type CalculatorInput } from "../schemas/lead.ts";
+import type { IntentMetrics } from "../schemas/signals.ts";
+import type { CalculatorConfig } from "./calculator-config.ts";
 
 /** What the job profit calculator shows a contractor. Money in whole US dollars. */
 export interface ProfitResult {

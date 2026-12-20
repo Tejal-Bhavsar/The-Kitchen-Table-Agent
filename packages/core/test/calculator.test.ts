@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { calculateProfit, calculatorMetrics } from "../src/calculator/calculate-profit.js";
-import { parseCalculatorConfig } from "../src/calculator/calculator-config.js";
-import type { CalculatorInput } from "../src/schemas/lead.js";
-import { realCalculatorConfig, repoFile } from "./fixtures.js";
+import { calculateProfit, calculatorMetrics } from "../src/calculator/calculate-profit.ts";
+import { parseCalculatorConfig } from "../src/calculator/calculator-config.ts";
+import type { CalculatorInput } from "../src/schemas/lead.ts";
+import { realCalculatorConfig, repoFile } from "./fixtures.ts";
 
 const config = realCalculatorConfig();
 

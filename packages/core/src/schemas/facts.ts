@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TradeSchema } from "./trade.js";
+import { TradeSchema } from "./trade.ts";
 
 /**
  * Where a fact came from. Every known fact must carry one (D-003):

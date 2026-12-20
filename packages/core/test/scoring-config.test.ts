@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { parseScoringConfig } from "../src/config/scoring-config.js";
+import { parseScoringConfig } from "../src/config/scoring-config.ts";
 
 const yamlPath = fileURLToPath(new URL("../../../config/scoring.yaml", import.meta.url));
 const realYaml = readFileSync(yamlPath, "utf8");

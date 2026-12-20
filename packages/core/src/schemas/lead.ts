@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { TradeSchema } from "./trade.js";
+import { TradeSchema } from "./trade.ts";
 
 /** How quickly the contractor says they usually answer their own leads. */
 export const ResponseHabitSchema = z.enum([

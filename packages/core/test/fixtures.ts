@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { parseCalculatorConfig } from "../src/calculator/calculator-config.js";
-import { parseScoringConfig } from "../src/config/scoring-config.js";
-import { CompanyFactsSchema, FACT_KEYS, type CompanyFacts, type Source } from "../src/schemas/facts.js";
-import type { Signal, SignalType } from "../src/schemas/signals.js";
+import { parseCalculatorConfig } from "../src/calculator/calculator-config.ts";
+import { parseScoringConfig } from "../src/config/scoring-config.ts";
+import { CompanyFactsSchema, FACT_KEYS, type CompanyFacts, type Source } from "../src/schemas/facts.ts";
+import type { Signal, SignalType } from "../src/schemas/signals.ts";
 
 /** Read a file relative to the repository root. */
 export const repoFile = (path: string) =>

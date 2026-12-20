@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { parse as parseYaml } from "yaml";
-import { ResponseHabitSchema } from "../schemas/lead.js";
+import { ResponseHabitSchema } from "../schemas/lead.ts";
 
 /**
  * Schema for config/calculator.yaml (D-025).
