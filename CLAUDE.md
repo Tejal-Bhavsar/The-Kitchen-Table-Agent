@@ -67,7 +67,7 @@ pnpm test        # database migration tests, then every package's tests
 
 ## Status
 
-Steps 1 and 2 done. **Next: step 3, scoring engine** — pure `scoreLead(facts, signals, metrics, config) → ScoreResult` in `packages/core/src/scoring/`, plus the calculator maths. Disqualify rules first (any match → `no_fit`); fit and intent capped at 100; unknown facts earn nothing and are listed; every reason carries its evidence; tier = first match in `config.tiers`; a repeated signal counts once. Tests: Mike's fence company (fit 85, intent 50 → A), homeowner (no_fit), solo painter (C), all-unknown (fit 0, C), caps, rule order, determinism.
+Steps 1 to 3 done. **Next: step 4, webhooks and queue** (see `docs/plan.md`). Step 3 added `scoreLead` in `packages/core/src/scoring/`, the calculator maths with `config/calculator.yaml`, and eval suite 1 in `evals/scoring/cases.yaml` (D-022 to D-026).
 
 ## First-time setup on this Mac (do once)
 

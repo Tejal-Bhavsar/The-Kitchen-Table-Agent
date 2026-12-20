@@ -132,6 +132,36 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 - **Rejected:** committing directly to main.
 - **Say it:** "Every step went through a pull request with a review checklist and green CI, so the history reads like the build plan."
 
+## D-022 · An unknown fact never matches a rule, not even a disqualify rule
+- **Why:** `outside_us` uses `not_in`, so an unknown country would otherwise disqualify every lead we could not research. Unknown means "ask", not "no". The fact is listed in `unknownFacts` for the rep.
+- **Trade-off:** a few leads that really are outside the US reach tier B or C until someone checks. A rep sees the open question on the score.
+- **Rejected:** treating unknown as a failed match for `not_in` (silently drops good leads); a separate "unknown" outcome per rule (more to explain, same result).
+- **Say it:** "If the agent can't find a fact, that's a question for the call, not a reason to throw the lead away. Unknown never earns points, and it never costs a lead either."
+
+## D-023 · A disqualified lead still gets fit and intent worked out
+- **Why:** the tier is `no_fit`, but the numbers stay visible. If a disqualify rule fired on a wrong fact (say a contractor misread as a homeowner), a rep sees fit 85 next to `no_fit` and knows to look.
+- **Trade-off:** dashboards must filter on tier, not on fit alone. Disqualify reasons come first in the reasons list so the cause is obvious.
+- **Rejected:** zeroing fit and intent on disqualification (hides mistakes).
+- **Say it:** "Disqualifying a lead is the costliest mistake the scorer can make, so I keep the evidence: the tier says no, the numbers say whether that looks right."
+
+## D-024 · Metrics carry a source, like facts
+- **Why:** every score reason must show evidence. In step 2 `calculatorMonthlyLossUsd` was a bare number, so the "big calculated loss" reason had nothing to point at. It is now `{ value, source }`, and the source names the calculator assumptions version.
+- **Trade-off:** a small change to a step-2 schema; nothing else used it yet.
+- **Rejected:** borrowing the source of the `calculator_completed` signal (true today, wrong as soon as a metric comes from somewhere else).
+- **Say it:** "Every line of a score points at its evidence, including the numbers we calculate ourselves. A rep can trace the $9,600 back to the calculator and the assumptions it used."
+
+## D-025 · Calculator assumptions live in `config/calculator.yaml`, labelled as assumptions
+- **Why:** the loss from slow follow-up depends on how much close rate each response speed keeps. Those are assumptions, not researched facts, so they sit in a validated file with a required `basis` line, not hidden in code. The file is checked like `scoring.yaml`: every speed present, 5 minutes is the 1.0 baseline, slower never keeps more, and a cap on the implied close rate.
+- **Trade-off:** placeholder numbers until cited research replaces them. The page must show the figures as estimates (step 8).
+- **Rejected:** constants in code (look like facts, need a deploy to change); citing response-time statistics we have not verified (breaks the no-invented-claims rule).
+- **Say it:** "The calculator is a sales tool, so its numbers are claims. I kept the assumptions in one file Marketing can see and change, and the result always records which version produced it."
+
+## D-026 · Low-confidence facts still score, for now
+- **Why:** `scoring.yaml` has no confidence threshold yet, and we will not know how reliable extracted facts are until the extraction evals run in step 6. Picking a cut-off now would be a guess.
+- **Trade-off:** a shaky fact can earn points. Every fact keeps its confidence and source, so a rep can check, and step 6 decides the threshold from eval data.
+- **Rejected:** a hard-coded cut-off such as 0.7 (a number with no evidence behind it).
+- **Say it:** "I didn't invent a confidence threshold. I measured extraction accuracy first, then set the cut-off from the data."
+
 ---
 
 ## Template for new decisions
@@ -154,6 +184,7 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 ## Changelog
 | Date | Change |
 | --- | --- |
+| 2026-12-19 | Step 3 done: `scoreLead` scoring engine, calculator maths with `config/calculator.yaml`, eval suite 1 (13 cases in `evals/scoring/cases.yaml`), 44 new tests; D-022 to D-026 |
 | 2026-12-19 | Added context, plan and safety docs; interview lines on every decision; D-019 to D-021 (guardrails, evals, branch-per-step workflow) |
 | 2026-12-19 | Moved to Claude Code on the Mac; private repo Tejal-Bhavsar/The-Kitchen-Table-Agent (D-018); CLAUDE.md added |
 | 2026-12-19 | Step 2 done: schemas, scoring.yaml (4 disqualify, 10 fit, 9 intent rules), 7-table migration, 17 tests, CI; D-014 to D-017 |
