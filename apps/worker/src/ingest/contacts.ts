@@ -18,3 +18,18 @@ export const notConnectedContactReader: ContactReader = {
     throw new Error("HubSpot contact reader is not connected yet (arrives in step 5)");
   },
 };
+
+/**
+ * HubSpot answered 404 for the contact. Usually it means the key belongs to a
+ * different HubSpot account than the one that sent the webhook. Retried a
+ * couple of times (a brand-new contact can take a moment to be readable),
+ * then the event is marked failed (see LEAD_NOT_FOUND_TRIES).
+ */
+export class ContactNotFoundError extends Error {
+  override readonly name = "ContactNotFoundError";
+  readonly request: string | null;
+  constructor(message: string, request: string | null) {
+    super(message);
+    this.request = request;
+  }
+}

@@ -81,9 +81,17 @@ export async function processLeadEvent(
   return result;
 }
 
-/** Called when the queue gives up on an event: a person must look at it (D-029). */
+/** Called when the queue gives up on an event: a person must look at it (D-029). A clearer "failed" reason is kept. */
 export async function markDeadLetter(db: Db, webhookEventId: string, error: string): Promise<void> {
-  await setStatus(db, webhookEventId, "dead_letter", error.slice(0, 500));
+  await db.query("update webhook_events set status = 'dead_letter', last_error = $2 where id = $1 and status <> 'failed'", [
+    webhookEventId,
+    error.slice(0, 500),
+  ]);
+}
+
+/** A known, permanent problem with a clear reason: no retries, a person reads the reason. */
+export async function markFailed(db: Db, webhookEventId: string, reason: string): Promise<void> {
+  await setStatus(db, webhookEventId, "failed", reason.slice(0, 500));
 }
 
 async function setStatus(db: Db, id: string, status: string, error: string | null) {

@@ -8,6 +8,8 @@ export const LEAD_RECEIVED = "kta/hubspot.contact.created";
 export interface LeadReceivedData {
   webhookEventId: string;
   hubspotContactId: string;
+  /** The HubSpot account the event came from, so a wrong-account key is easy to spot (what-broke 2026-12-20). */
+  portalId: string;
 }
 
 export interface QueuedEvent {
@@ -120,7 +122,7 @@ export async function receiveHubSpotWebhook(req: WebhookRequest, deps: WebhookDe
       toQueue.push({
         id: `hubspot-${key}`,
         name: LEAD_RECEIVED,
-        data: { webhookEventId: row.id, hubspotContactId: String(event.objectId) },
+        data: { webhookEventId: row.id, hubspotContactId: String(event.objectId), portalId: String(event.portalId) },
       });
     }
   }
