@@ -4,3 +4,6 @@ export * from "./schemas/facts.js";
 export * from "./schemas/signals.js";
 export * from "./schemas/score.js";
 export * from "./config/scoring-config.js";
+export * from "./scoring/score-lead.js";
+export * from "./calculator/calculator-config.js";
+export * from "./calculator/calculate-profit.js";
