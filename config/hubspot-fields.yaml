@@ -1,0 +1,97 @@
+# HubSpot field allowlist (D-008, D-034)
+#
+# Who edits this: Revenue Operations (owner of HubSpot data rules).
+# What it does:   the MCP server is the agent's only door into HubSpot. It may
+#                 read only the fields listed here, and write only the fields
+#                 marked `write`. Everything else is invisible to the agent.
+# Safety net:     validated on start and in CI. Writable fields must be our own
+#                 `kta_` custom fields; HubSpot's standard fields can never be
+#                 written by the agent.
+# Change it:      bump `version`, open a pull request, re-run the setup script.
+
+version: "2026-12-20.1"
+
+# Custom fields live in their own group, so they are easy to find in HubSpot.
+group:
+  name: kitchen_table_agent
+  label: "Kitchen Table Agent"
+
+properties:
+  # --- HubSpot standard fields the agent may read (never write) ---
+  - { name: firstname, access: read, standard: true }
+  - { name: lastname, access: read, standard: true }
+  - { name: email, access: read, standard: true }
+  - { name: phone, access: read, standard: true }
+  - { name: company, access: read, standard: true }
+  - { name: website, access: read, standard: true }
+
+  # --- Form fields, written by our website form (step 8), read by the agent ---
+  - name: kta_consent_to_contact
+    access: read
+    label: "Consent to contact"
+    type: bool
+    fieldType: booleancheckbox
+    options:
+      - { label: "Yes", value: "true" }
+      - { label: "No", value: "false" }
+  - name: kta_lead_source
+    access: read
+    label: "Lead source (Kitchen Table Agent)"
+    type: enumeration
+    fieldType: select
+    options:
+      - { label: "Profit calculator", value: profit_calculator }
+      - { label: "Demo form", value: demo_form }
+      - { label: "Other", value: other }
+  - name: kta_submitted_at
+    access: read
+    label: "Form submitted at"
+    type: datetime
+    fieldType: date
+  - name: kta_calculator_json
+    access: read
+    label: "Calculator answers (JSON)"
+    type: string
+    fieldType: textarea
+
+  # --- Score fields: the only fields the agent may write ---
+  - name: kta_fit
+    access: write
+    label: "Fit score (0-100)"
+    type: number
+    fieldType: number
+  - name: kta_intent
+    access: write
+    label: "Intent score (0-100)"
+    type: number
+    fieldType: number
+  - name: kta_tier
+    access: write
+    label: "Lead tier"
+    type: enumeration
+    fieldType: select
+    options:
+      - { label: "A", value: A }
+      - { label: "B", value: B }
+      - { label: "C", value: C }
+      - { label: "No fit", value: no_fit }
+  - name: kta_score_reasons
+    access: write
+    label: "Score reasons"
+    type: string
+    fieldType: textarea
+  - name: kta_unknown_facts
+    access: write
+    label: "Facts to ask about"
+    type: string
+    fieldType: textarea
+  - name: kta_rules_version
+    access: write
+    label: "Scoring rules version"
+    type: string
+    fieldType: text
+  - name: kta_scored_at
+    access: write
+    label: "Scored at"
+    type: datetime
+    fieldType: date
