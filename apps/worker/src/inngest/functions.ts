@@ -1,5 +1,9 @@
+import type { CalculatorConfig } from "@kta/core";
+import type { Client } from "@modelcontextprotocol/client";
 import { Inngest, NonRetriableError } from "inngest";
 import type { Db } from "../db.ts";
+import { extractFactsForLead, scoreAndWrite, type ExtractDeps } from "../extract/enrich-lead.ts";
+import { ModelConfigError } from "../extract/fact-model.ts";
 import type { ContactReader } from "../ingest/contacts.ts";
 import { ContactNotFoundError } from "../ingest/contacts.ts";
 import { InvalidLeadError, markDeadLetter, markFailed, processLeadEvent } from "../ingest/process-lead.ts";
@@ -24,7 +28,13 @@ export const inngestQueue: EventQueue = {
  * Build the worker functions with their dependencies, so the same code runs
  * against PGlite in tests and Postgres in production.
  */
-export function createFunctions(deps: { db: Db; contacts: ContactReader }) {
+/** What the worker needs after the lead exists: read the site, extract, score, write (step 6). */
+export interface EnrichDeps extends Omit<ExtractDeps, "db"> {
+  mcp: () => Promise<Client>;
+  calculatorConfig: CalculatorConfig;
+}
+
+export function createFunctions(deps: { db: Db; contacts: ContactReader; enrich?: EnrichDeps }) {
   const createLead = inngest.createFunction(
     {
       id: "create-lead-from-hubspot",
@@ -38,7 +48,7 @@ export function createFunctions(deps: { db: Db; contacts: ContactReader }) {
       // Ids only, never the token or contact details: enough to spot a wrong-account key.
       const where = { webhookEventId: data.webhookEventId, portalId: data.portalId ?? null, hubspotContactId: data.hubspotContactId, attempt };
       console.info(JSON.stringify({ msg: "lead event", ...where }));
-      return step.run("create-lead", async () => {
+      const created = await step.run("create-lead", async () => {
         try {
           return await processLeadEvent(data, deps);
         } catch (err) {
@@ -55,6 +65,26 @@ export function createFunctions(deps: { db: Db; contacts: ContactReader }) {
           throw err;
         }
       });
+
+      const enrich = deps.enrich;
+      if (!enrich || (created.outcome !== "created" && created.outcome !== "already_exists")) return created;
+      const leadId = created.leadId;
+
+      // Each step retries on its own: a scoring timeout does not pay for a second extraction.
+      const facts = await step.run("extract-facts", async () => {
+        try {
+          return await extractFactsForLead(leadId, { db: deps.db, ...enrich });
+        } catch (err) {
+          if (err instanceof ModelConfigError) throw new NonRetriableError(err.message, { cause: err });
+          throw err;
+        }
+      });
+
+      const score = await step.run("score-and-write", async () =>
+        scoreAndWrite(leadId, facts, { db: deps.db, mcp: await enrich.mcp(), calculatorConfig: enrich.calculatorConfig }),
+      );
+      console.info(JSON.stringify({ msg: "lead scored", leadId, tier: score.tier, fit: score.fit, intent: score.intent, reusedFacts: facts.reused }));
+      return { ...created, tier: score.tier, fit: score.fit, intent: score.intent };
     },
   );
 

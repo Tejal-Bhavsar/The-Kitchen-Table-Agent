@@ -7,11 +7,17 @@ import { ContactNotFoundError, type ContactReader } from "./contacts.ts";
  * The worker gets no HubSpot token of its own: it goes through the same door,
  * allowlist and call log as any other client.
  */
-export async function createMcpContactReader(server: McpServer): Promise<ContactReader> {
+/** Connect an in-process MCP client to the server (D-008). One per worker. */
+export async function connectMcpClient(server: McpServer): Promise<Client> {
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);
   const client = new Client({ name: "kta-worker", version: "0.1.0" });
   await client.connect(clientSide);
+  return client;
+}
+
+export async function createMcpContactReader(serverOrClient: McpServer | Client): Promise<ContactReader> {
+  const client = serverOrClient instanceof Client ? serverOrClient : await connectMcpClient(serverOrClient);
 
   return {
     async getLeadSubmission(hubspotContactId) {
