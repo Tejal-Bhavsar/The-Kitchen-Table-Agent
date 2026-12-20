@@ -106,4 +106,23 @@ describe("HubSpot MCP server", () => {
     await client.callTool({ name: "hubspot_get_contact", arguments: { contactId: "101" } });
     expect(JSON.stringify(logged)).not.toMatch(/mike@example-fence\.test|Example Fence Co/);
   });
+
+  it("logs calls the SDK rejects before our code runs, with argument names but no values", async () => {
+    const { client, logged } = await connected();
+    await client.callTool({ name: "score_and_write_lead", arguments: { contactId: "101", facts: {}, fit: 100, tier: "A" } });
+    await client.callTool({ name: "hubspot_get_contact", arguments: { contactId: "101/../../owners" } });
+    await client.callTool({ name: "hubspot_delete_everything", arguments: { contactId: "101" } }).catch(() => undefined);
+    expect(logged).toEqual([
+      expect.objectContaining({ tool: "score_and_write_lead", contactId: "101", outcome: "blocked", fields: ["contactId", "facts", "fit", "tier"] }),
+      expect.objectContaining({ tool: "hubspot_get_contact", contactId: null, outcome: "blocked", fields: ["contactId"] }),
+      expect.objectContaining({ tool: "hubspot_delete_everything", outcome: "blocked" }),
+    ]);
+    expect(JSON.stringify(logged)).not.toMatch(/owners/);
+  });
+
+  it("logs a successful call once, not twice", async () => {
+    const { client, logged } = await connected();
+    await client.callTool({ name: "hubspot_get_contact", arguments: { contactId: "101" } });
+    expect(logged).toHaveLength(1);
+  });
 });
