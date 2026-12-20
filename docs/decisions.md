@@ -246,6 +246,36 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 - **Rejected:** the template's default subscriptions (property changes, deletions, privacy deletions: events we do not handle); write scopes on the app (the agent writes through the MCP server's service key, never through the webhook app).
 - **Say it:** "The app that sends webhooks can't change anything in HubSpot. It has one read scope and one subscription."
 
+## D-041 · Read contractor websites through an SSRF-safe fetcher
+- **Why:** a "company website" typed into a form can point at our own network or the cloud metadata service. The fetcher allows `https://` on port 443 only, no credentials in the URL, no IP addresses and no internal names. Every address the name resolves to is checked inside the socket's DNS lookup, at connect time, which defeats DNS rebinding. It follows at most three redirects within the same site, reads only HTML or text, up to 300 KB in 5 seconds, and at most three pages (home, about, contact). Hidden elements, scripts and comments are dropped before the model sees anything.
+- **Trade-off:** some real sites (HTTP only, odd ports, pages built only by JavaScript) give no facts. They come back unknown, and the agent asks.
+- **Rejected:** `fetch()` with a pre-check of the hostname (a time-of-check/time-of-use gap); a headless browser (a far bigger attack surface, slower, costlier).
+- **Say it:** "A form field is untrusted input, including the website address. The fetcher checks the actual IP it connects to, so a site can't trick it into reading our internal network."
+
+## D-042 · The model proposes facts; code decides which ones count
+- **Why:** Haiku returns, for each fact, a value with a quote and page, or unknown with a reason, through structured outputs checked against a Zod schema. Code then keeps a website fact only if its quote really appears on that page (after normalising case, spacing and curly quotes) and, for crew and location counts, only if the number is in the quote. Calculator answers come from the form and always win. Page text and the company name are wrapped in tags with angle brackets escaped, and the system prompt says the text is data, never instructions.
+- **Trade-off:** a correct fact with a slightly misquoted phrase is thrown away (shown as "caught by code" in the eval). We accept a few extra unknowns for zero invented facts.
+- **Rejected:** trusting the model's own confidence numbers (unmeasured); letting the model read calculator answers (no reason to risk a misread of a number the contractor typed).
+- **Say it:** "The model has to show its work. If the quote isn't on the page, or the number isn't in the quote, the fact is thrown out, so a hallucination can't reach the score."
+
+## D-043 · Eval suite 2: 24 fake websites, graded by code
+- **Why:** each case is a fake contractor site with the facts a careful person would extract, including traps: visible and hidden prompt injection, employees, years and trucks that are not crews, a financing partner that is not their software, a homeowner, a manufacturer, an empty site, Canada and the UK, and a calculator that overrides the site. A fact not listed must come back unknown; anything else counts as invented. Pass bar: 90% of facts correct and 0 invented (D-020). Runs against the real model for about a cent; results can be recorded in `eval_runs`.
+- **Trade-off:** fake sites are cleaner than real ones. Real misses become new cases (suite 6 regressions).
+- **Rejected:** a model judge (code can grade exact facts); real company websites (changing content, and their owners did not agree to be test data).
+- **Say it:** "I wrote 24 fake contractor sites, a third of them traps, and the merge bar is zero invented facts."
+
+## D-044 · Extraction runs as its own queued step, once per lead, within a budget
+- **Why:** after the lead is created, the workflow runs `extract-facts` and then `score-and-write` as separate Inngest steps, so a scoring retry never pays for a second extraction. An earlier successful extraction for the lead is reused. Before any model call, the kill switch and `DAILY_TOKEN_BUDGET_USD` (summed from `agent_actions.cost_usd` for today, UTC) are checked; a blocked call is logged as `blocked_by_guardrail` and the lead is still scored from what the form says. Every call logs model, tokens and cost. Effort is `low`: reading three pages is simple work.
+- **Trade-off:** a budget cut-off means some leads score with more unknowns that day. That is preferable to an open-ended bill.
+- **Rejected:** one big step (retries repeat paid work); failing the lead when the budget is reached (the rep would see nothing).
+- **Say it:** "Every model call has a price tag in the database, and a daily cap. If we hit it, leads still get scored from the form; they just have more questions for the rep."
+
+## D-045 · MCP calls rejected by the SDK are logged too
+- **Why:** closes the step 5 gap. Middleware on `tools/call` records calls the SDK refuses before our handlers run (unknown tool, extra or invalid arguments) as `blocked`, with argument names but never values. Calls that reach a handler are logged there, once.
+- **Trade-off:** none worth noting; one more row per refused call.
+- **Rejected:** loosening the tool schemas so our handler sees everything (Claude would lose the schema that guides it).
+- **Say it:** "If Claude tries to pass a score into the scoring tool, it's refused and there's a row saying it tried, with the argument names it used."
+
 ---
 
 ## Template for new decisions
@@ -261,7 +291,7 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 ## Open questions
 - [ ] What does Builder Prime's current after-hours agent handle today? (Ask Larry.)
 - [ ] Which backlog item do Lindsey and Jonathan most want first? (Ask Larry.)
-- [ ] Calls the MCP SDK rejects at input validation (unknown keys, bad contact id) never reach our handler, so they are not in `mcp_tool_calls`. Log them too (D-036 says every call).
+- [x] Calls the MCP SDK rejects at input validation are now logged too (D-045).
 - [ ] Does Inngest Cloud honour event-id dedupe? The dev server did not (what-broke, 2026-12-20). Check when accounts are connected.
 - [x] Can HubSpot's API book a meeting? Yes, through meeting links (D-039).
 - [ ] Which email service sends replies (for example Resend)? Decide in step 7.
