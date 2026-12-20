@@ -1,0 +1,114 @@
+# Lead scoring rules (D-003, D-004, D-005)
+#
+# Who edits this: Revenue Operations. No code change needed.
+# How it works:   the model extracts facts with sources; these rules turn
+#                 facts into points. Unknown facts never earn points.
+# Safety net:     this file is validated on worker start and in CI.
+# Change it:      bump `version`, open a pull request, let the evals run.
+
+version: "2026-12-19.1"
+
+# Any match here sets the tier to no_fit, whatever the points say.
+disqualify:
+  - id: homeowner
+    when: { fact: trade, op: in, values: [homeowner] }
+    reason: "A homeowner looking for a contractor, not a contractor business"
+  - id: new_home_builder
+    when: { fact: trade, op: in, values: [new_home_builder] }
+    reason: "New-home builders are outside Builder Prime's market"
+  - id: not_a_contractor
+    when: { fact: isContractorBusiness, op: eq, value: false }
+    reason: "Not a contracting business"
+  - id: outside_us
+    when: { fact: country, op: not_in, values: [US] }
+    reason: "Builder Prime serves US contractors"
+
+# Fit: is this a contractor Builder Prime can serve well? Capped at 100.
+fit:
+  - id: trade_core
+    when: { fact: trade, op: in, values: [windows_doors, concrete_coatings, flooring, fencing, one_day_bath] }
+    points: 30
+    reason: "Core trade for Builder Prime"
+  - id: trade_adjacent
+    when: { fact: trade, op: in, values: [roofing, siding, remodeling, painting, outdoor_living] }
+    points: 15
+    reason: "Trade Builder Prime also serves"
+  - id: crews_small
+    when: { fact: crewCount, op: between, min: 2, max: 5 }
+    points: 15
+    reason: "2 to 5 crews"
+  - id: crews_large
+    when: { fact: crewCount, op: gte, value: 6 }
+    points: 25
+    reason: "6 or more crews"
+  - id: multi_location
+    when: { fact: locationCount, op: gte, value: 2 }
+    points: 10
+    reason: "More than one location"
+  - id: franchise
+    when: { fact: isFranchise, op: eq, value: true }
+    points: 5
+    reason: "Part of a franchise system"
+  - id: tool_basic
+    when: { fact: currentTool, field: category, op: in, values: [none, paper, spreadsheet] }
+    points: 15
+    reason: "Runs on paper or spreadsheets today"
+  - id: tool_competitor
+    when: { fact: currentTool, field: category, op: in, values: [competitor] }
+    points: 20
+    reason: "Uses a competitor, so a switching opportunity"
+  - id: lead_volume
+    when: { fact: leadsPerMonth, op: gte, value: 20 }
+    points: 10
+    reason: "20 or more leads a month"
+  - id: job_value
+    when: { fact: avgJobValueUsd, op: gte, value: 5000 }
+    points: 5
+    reason: "Average job of $5,000 or more"
+
+# Intent: how ready are they to buy? Capped at 100.
+intent:
+  - id: calculator_completed
+    signal: calculator_completed
+    points: 10
+    reason: "Finished the profit calculator"
+  - id: big_calculated_loss
+    metric: calculatorMonthlyLossUsd
+    op: gte
+    value: 2000
+    points: 10
+    reason: "Calculator shows $2,000 or more lost each month"
+  - id: demo_requested
+    signal: demo_requested
+    points: 30
+    reason: "Asked for a walkthrough"
+  - id: replied
+    signal: replied
+    points: 10
+    reason: "Replied to us"
+  - id: replied_fast
+    signal: replied_within_1_hour
+    points: 10
+    reason: "Replied within an hour"
+  - id: switching_question
+    signal: asked_switching_question
+    points: 15
+    reason: "Asked about switching from their current tool"
+  - id: feature_question
+    signal: asked_feature_question
+    points: 10
+    reason: "Asked about a specific feature"
+  - id: timeline
+    signal: timeline_mentioned
+    points: 15
+    reason: "Mentioned when they want to start"
+  - id: meeting_booked
+    signal: meeting_booked
+    points: 30
+    reason: "Booked a meeting"
+
+# First match wins. The last tier must catch everything.
+tiers:
+  - { tier: A, fitMin: 70, intentMin: 40 }
+  - { tier: B, fitMin: 50, intentMin: 0 }
+  - { tier: C, fitMin: 0, intentMin: 0 }
