@@ -67,7 +67,7 @@ pnpm test        # database migration tests, then every package's tests
 
 ## Status
 
-Steps 1 to 4 done. **Next: step 5, HubSpot MCP server** (see `docs/plan.md`). Step 4 added the HubSpot webhook endpoint in `apps/web`, ingest and queue logic in `apps/worker` (D-027 to D-032). Queued events wait on a `ContactReader` stand-in that step 5 replaces with the MCP server. Local run: `HUBSPOT_CLIENT_SECRET=dev INNGEST_DEV=1 pnpm --filter @kta/web dev`, plus `npx inngest-cli dev -u http://localhost:3000/api/inngest`.
+Steps 1 to 5 done. **Next: step 6, fact extraction with Haiku** (see `docs/plan.md`). Live: https://the-kitchen-table-agent.vercel.app (Vercel) with Neon, Inngest Cloud and HubSpot test account 248452246; a new HubSpot contact becomes one lead in about 1.4 s. The agent reaches HubSpot only through `packages/mcp-hubspot` (allowlist `config/hubspot-fields.yaml`). The webhook app lives in `hubspot/` (built in developer account 246770693). Setup scripts: `pnpm --filter @kta/worker migrate | setup-hubspot | mcp`.
 
 ## First-time setup on this Mac (do once)
 
