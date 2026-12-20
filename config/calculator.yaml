@@ -1,0 +1,29 @@
+# Job profit calculator assumptions (D-025)
+#
+# Who edits this: Revenue Operations or Marketing. No code change needed.
+# What it does:   the calculator works out a contractor's profit per job and
+#                 per month, then estimates the profit lost to slow follow-up.
+# Safety net:     validated on start and in CI, like scoring.yaml.
+#
+# IMPORTANT: these numbers are ASSUMPTIONS, not researched facts. Replace them
+# with cited figures before the calculator makes claims to real contractors,
+# and record the source in `basis`. The page must show them as estimates.
+
+version: "2026-12-19.1"
+
+basis: "Placeholder assumptions for the interview demo; not yet backed by cited research."
+
+# Share of the best possible close rate a contractor keeps, by how fast they
+# usually answer a new lead. 1.0 = answering within 5 minutes (the baseline).
+# Example: a 20% close rate with next-day replies (0.70) implies about 28.6%
+# if they answered within 5 minutes.
+closeRateRetained:
+  within_5_minutes: 1.0
+  within_1_hour: 0.9
+  same_day: 0.8
+  next_day: 0.7
+  longer: 0.6
+
+# The faster close rate is capped here so the estimate never claims more
+# than this share of leads could ever be won.
+maxCloseRatePct: 60
