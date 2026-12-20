@@ -46,3 +46,15 @@ describe("database migrations", () => {
     ).rejects.toThrow(/check constraint/);
   });
 });
+
+describe("migration 002: MCP tool call log", () => {
+  it("accepts a logged call and refuses an unknown outcome", async () => {
+    const db = await migrated();
+    await db.query(
+      "insert into mcp_tool_calls (tool, contact_id, outcome, fields, duration_ms) values ('hubspot_get_contact', '101', 'ok', '{email}', 12)",
+    );
+    await expect(
+      db.query("insert into mcp_tool_calls (tool, outcome, duration_ms) values ('x', 'maybe', 1)"),
+    ).rejects.toThrow(/check constraint/);
+  });
+});
