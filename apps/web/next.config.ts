@@ -1,11 +1,18 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
   // Workspace packages ship TypeScript source (D-031); Next compiles them.
-  transpilePackages: ["@kta/core", "@kta/worker"],
+  transpilePackages: ["@kta/core", "@kta/worker", "@kta/mcp-hubspot"],
   // PGlite loads WebAssembly at run time, so it must not be bundled.
   serverExternalPackages: ["@electric-sql/pglite"],
   poweredByHeader: false,
+  // Trace from the repository root, and ship the config files and migrations
+  // the API routes read at run time (D-037).
+  outputFileTracingRoot: path.join(import.meta.dirname, "..", ".."),
+  outputFileTracingIncludes: {
+    "/api/**": ["../../config/**/*.yaml", "../../db/migrations/*.sql"],
+  },
   // Do not write AGENTS.md files into the repository on every dev start.
   agentRules: false,
   experimental: { agentUpgrade: false },
