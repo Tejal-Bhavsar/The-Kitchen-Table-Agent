@@ -1,0 +1,29 @@
+{
+  "uid": "kta_webhooks_app",
+  "type": "app",
+  "config": {
+    "description": "Kitchen Table Agent (interview concept, fake data). Sends contact.creation webhooks to the agent. Read-only; it never changes HubSpot data.",
+    "name": "Kitchen Table Agent webhooks",
+    "distribution": "private",
+    "auth": {
+      "type": "static",
+      "requiredScopes": [
+        "oauth",
+        "crm.objects.contacts.read"
+      ],
+      "optionalScopes": [],
+      "conditionallyRequiredScopes": []
+    },
+    "permittedUrls": {
+      "fetch": [],
+      "iframe": [],
+      "img": []
+    },
+    "support": {
+      "supportEmail": "support@example.com",
+      "documentationUrl": "https://github.com/Tejal-Bhavsar/The-Kitchen-Table-Agent",
+      "supportUrl": "https://example.com/support",
+      "supportPhone": "+18005555555"
+    }
+  }
+}
