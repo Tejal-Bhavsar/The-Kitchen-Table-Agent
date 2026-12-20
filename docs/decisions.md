@@ -198,6 +198,48 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 - **Rejected:** accepting unsigned requests in development (a habit that leaks into production).
 - **Say it:** "If the secret is missing, nothing gets in. A bad request learns one word about why, and personal data never reaches the logs."
 
+## D-033 · HubSpot access: a service key for API calls, a developer-platform app for webhooks
+- **Why:** HubSpot stopped new legacy private apps on 2026-10-26. Service keys replace them for REST calls, with the same object scopes. They cannot receive webhooks, so a small private, single-account app on HubSpot's developer platform sends `contact.creation` to our endpoint and provides the client secret for signatures. The key has four scopes only: contacts read and write, contact properties read and write.
+- **Trade-off:** two HubSpot credentials instead of one. Each has one job, so a leak of either does less.
+- **Rejected:** a public OAuth app (install flow, token refresh, marketplace rules: too much for one account); polling HubSpot for new contacts (slower, wastes rate limit).
+- **Say it:** "HubSpot retired private apps in October, so I checked their current docs before setting anything up. A service key reads and writes contacts; a tiny app only sends webhooks."
+
+## D-034 · A field allowlist in `config/hubspot-fields.yaml`; the agent writes only its own `kta_` fields
+- **Why:** the MCP server reads only listed fields and writes only fields marked `write`. Writable fields must be custom fields with the `kta_` prefix, so the agent can never change email, owner, lifecycle stage or anything a rep relies on. The check runs in the config loader, in the HubSpot client, and in the tool input schemas. RevOps owns the file; a setup script creates the fields.
+- **Trade-off:** every new field is a pull request. Intended: HubSpot data rules belong to RevOps.
+- **Rejected:** a blocklist (new HubSpot fields would be open by default); trusting the tools alone (one bug would open everything).
+- **Say it:** "The agent can see a short list of fields and change only its own score fields. Dylan owns that list, and the code checks it in three places."
+
+## D-035 · No tool writes a score the caller chose: facts in, rules compute, server writes
+- **Why:** `score_and_write_lead` takes facts (each with a source), signals and metrics, runs `scoreLead` with `config/scoring.yaml`, and writes the result. Extra arguments such as `fit` or `tier` are refused. So even Claude Code or a prompt-injected agent cannot set a score; it can only supply evidence, which the rules weigh (D-003).
+- **Trade-off:** a rep cannot override a score through the agent. Overrides stay a human action in HubSpot.
+- **Rejected:** a generic "update contact fields" tool (lets a model type in a score); separate "score" and "write" tools (a model could edit the score between them).
+- **Say it:** "There's no tool that writes a number the model picked. It gives facts with sources, the rules do the maths on the server, and only then is anything written."
+
+## D-036 · Every MCP call is logged; the kill switch stops every tool
+- **Why:** each call goes to `mcp_tool_calls` with tool, contact id, outcome (ok, blocked, error), field names and duration. Never field values, so the log holds no personal data. With `AGENT_KILL_SWITCH=on`, every tool refuses before touching HubSpot, and the refusal is logged.
+- **Trade-off:** one database write per call. Cheap next to a HubSpot request.
+- **Rejected:** logging full requests and responses (personal data in logs); logging only errors (no record of what the agent normally does).
+- **Say it:** "Every time the agent touches HubSpot there's a row saying what it touched and whether it was allowed. One switch stops all of it."
+
+## D-037 · MCP SDK v2, Neon's serverless driver, tracked migrations
+- **Why:** the MCP TypeScript SDK's v2 (`@modelcontextprotocol/server` and `/client`) has been current since 2026-07; v1 only gets fixes for six months after that. Neon's serverless driver works in Vercel functions; Node 22+ has the WebSocket it needs. Migrations now run through `migrate()`, which records each file in `schema_migrations`, so new migrations apply to an existing database; production migrations run from a laptop or CI, never on a live request. Config files and migrations are traced into the deployment bundle.
+- **Trade-off:** v2 is newer, with fewer examples online. Checked against the SDK's own types.
+- **Rejected:** MCP SDK v1 (end of support in early 2027); migrating on app start in production (two cold starts could race).
+- **Say it:** "I built on the current MCP SDK, not the one that's about to lose support, and I checked its types rather than trusting older examples."
+
+## D-038 · Connect all four accounts in step 5
+- **Why:** the developer chose to connect HubSpot, Neon, Inngest and Vercel now, so the real end-to-end path (HubSpot → Vercel → Inngest → Neon → MCP → HubSpot) is proven before the AI steps.
+- **Trade-off:** more setup in one step. Each account is checked as it is connected.
+- **Rejected:** HubSpot only now, the rest later (the earlier plan; quicker, but the real path would wait).
+- **Say it:** "Before adding any AI I had a real webhook going through the real queue into the real database, so step 6 only had to add the model."
+
+## D-039 · Book meetings with HubSpot's scheduler API, not Cal.com
+- **Why:** HubSpot's Scheduler API (`/scheduler/v3/meetings/meeting-links/book`) books a time on a rep's meeting link for an external contact and returns the calendar event. Reps already use HubSpot meeting links, so booking stays inside the system of record. Checked in HubSpot's docs on 2026-12-20; built and tested in step 7.
+- **Trade-off:** booking needs a rep's meeting link (slug); rescheduling is not in the API. A rep handles reschedules.
+- **Rejected:** Cal.com (another account, and meetings would live outside HubSpot).
+- **Say it:** "The plan had Cal.com as a fallback in case HubSpot couldn't book. I checked: it can, through meeting links, so meetings land where the reps already work."
+
 ---
 
 ## Template for new decisions
@@ -214,7 +256,7 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 - [ ] What does Builder Prime's current after-hours agent handle today? (Ask Larry.)
 - [ ] Which backlog item do Lindsey and Jonathan most want first? (Ask Larry.)
 - [ ] Does Inngest Cloud honour event-id dedupe? The dev server did not (what-broke, 2026-12-20). Check when accounts are connected.
-- [ ] Can HubSpot's API book a meeting, or is a separate scheduler such as Cal.com needed? Verify in step 5.
+- [x] Can HubSpot's API book a meeting? Yes, through meeting links (D-039).
 - [ ] Which email service sends replies (for example Resend)? Decide in step 7.
 - [ ] How are leads routed to reps today: by trade, by region, or round robin?
 

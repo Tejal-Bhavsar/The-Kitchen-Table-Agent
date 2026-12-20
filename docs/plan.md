@@ -40,6 +40,6 @@ About 15 working days. If time runs short, the minimum strong demo is steps 3 to
 
 | Risk | Fallback |
 | --- | --- |
-| HubSpot API cannot book meetings directly | Cal.com API (checked in step 5) |
+| HubSpot API cannot book meetings directly | Checked in step 5: it can, through meeting links (D-039). Cal.com no longer needed |
 | Contractor websites block automated reading | Facts come back unknown; the agent asks the contractor |
 | Email deliverability | Demo sends only to our own test inboxes |
