@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest";
+import { connected, mikeContact } from "./helpers.ts";
+
+const text = (r: { content: unknown }) => (r.content as Array<{ text: string }>)[0]!.text;
+
+const mikeFacts = {
+  trade: { status: "known", value: "fencing", confidence: 0.9, source: { kind: "website", ref: "https://example-fence.test/" } },
+  isContractorBusiness: { status: "known", value: true, confidence: 0.9, source: { kind: "website", ref: "https://example-fence.test/" } },
+  crewCount: { status: "known", value: 6, confidence: 0.8, source: { kind: "website", ref: "https://example-fence.test/about", quote: "six crews" } },
+  locationCount: { status: "unknown", reason: "not stated" },
+  isFranchise: { status: "unknown", reason: "not stated" },
+  country: { status: "known", value: "US", confidence: 0.9, source: { kind: "website", ref: "https://example-fence.test/contact" } },
+  currentTool: { status: "known", value: { category: "spreadsheet" }, confidence: 0.7, source: { kind: "form", ref: "currentTool" } },
+  leadsPerMonth: { status: "known", value: 40, confidence: 1, source: { kind: "calculator", ref: "leadsPerMonth" } },
+  avgJobValueUsd: { status: "known", value: 8000, confidence: 1, source: { kind: "calculator", ref: "avgJobValueUsd" } },
+};
+const mikeSignals = [
+  { type: "calculator_completed", occurredAt: "2026-12-20T02:14:00Z", source: { kind: "calculator", ref: "submit" } },
+  { type: "demo_requested", occurredAt: "2026-12-20T02:15:00Z", source: { kind: "form", ref: "demo" } },
+];
+const mikeMetrics = { calculatorMonthlyLossUsd: { value: 9600, source: { kind: "calculator", ref: "monthlyLossUsd" } } };
+
+describe("HubSpot MCP server", () => {
+  it("offers exactly two tools: read a contact, and score-and-write", async () => {
+    const { client } = await connected();
+    const { tools } = await client.listTools();
+    expect(tools.map((t) => t.name).sort()).toEqual(["hubspot_get_contact", "score_and_write_lead"]);
+    expect(tools.find((t) => t.name === "hubspot_get_contact")?.annotations?.readOnlyHint).toBe(true);
+  });
+
+  it("reads a contact's allowlisted fields and labels them as untrusted data", async () => {
+    const { client, logged } = await connected();
+    const res = await client.callTool({ name: "hubspot_get_contact", arguments: { contactId: "101" } });
+    const out = res.structuredContent as { note: string; contact: { properties: Record<string, unknown> } };
+    expect(out.contact.properties.company).toBe("Example Fence Co");
+    expect(out.contact.properties).not.toHaveProperty("lifecyclestage");
+    expect(out.note).toMatch(/untrusted data/);
+    expect(logged).toEqual([expect.objectContaining({ tool: "hubspot_get_contact", contactId: "101", outcome: "ok" })]);
+  });
+
+  it("scores Mike from facts with the real rules and writes only the kta_ score fields", async () => {
+    const { client, hs, logged } = await connected();
+    const res = await client.callTool({
+      name: "score_and_write_lead",
+      arguments: { contactId: "101", facts: mikeFacts, signals: mikeSignals, metrics: mikeMetrics },
+    });
+    expect(res.isError).toBeFalsy();
+    expect((res.structuredContent as { score: unknown }).score).toMatchObject({ fit: 85, intent: 50, tier: "A" });
+
+    const patch = hs.calls.find((c) => c.method === "PATCH")!;
+    const written = (patch.body as { properties: Record<string, string> }).properties;
+    expect(Object.keys(written).every((k) => k.startsWith("kta_"))).toBe(true);
+    expect(written).toMatchObject({ kta_fit: "85", kta_intent: "50", kta_tier: "A", kta_scored_at: "2026-12-20T10:00:00.000Z" });
+    expect(written.kta_score_reasons).toMatch(/\+30 fit: Core trade for Builder Prime \[website:https:\/\/example-fence.test\/\]/);
+    expect(written.kta_unknown_facts).toBe("locationCount, isFranchise");
+    expect(logged.at(-1)).toMatchObject({ tool: "score_and_write_lead", outcome: "ok", fields: expect.arrayContaining(["kta_fit"]) });
+  });
+
+  it("will not take a score from the caller: extra fields are refused", async () => {
+    const { client, hs } = await connected();
+    const res = await client.callTool({
+      name: "score_and_write_lead",
+      arguments: { contactId: "101", facts: mikeFacts, fit: 100, tier: "A", properties: { lifecyclestage: "customer" } },
+    });
+    expect(res.isError).toBe(true);
+    expect(hs.calls.filter((c) => c.method === "PATCH")).toHaveLength(0);
+  });
+
+  it("refuses a known fact with no source (no evidence, no fact)", async () => {
+    const { client, hs } = await connected();
+    const { source: _, ...noSource } = mikeFacts.crewCount;
+    const res = await client.callTool({
+      name: "score_and_write_lead",
+      arguments: { contactId: "101", facts: { ...mikeFacts, crewCount: noSource } },
+    });
+    expect(res.isError).toBe(true);
+    expect(hs.calls).toHaveLength(0);
+  });
+
+  it("refuses a contact id that is not digits", async () => {
+    const { client, hs } = await connected();
+    const res = await client.callTool({ name: "hubspot_get_contact", arguments: { contactId: "101/../../owners" } });
+    expect(res.isError).toBe(true);
+    expect(hs.calls).toHaveLength(0);
+  });
+
+  it("does nothing at all while the kill switch is on, and logs it as blocked", async () => {
+    const { client, hs, logged } = await connected({ killSwitch: true });
+    const res = await client.callTool({ name: "hubspot_get_contact", arguments: { contactId: "101" } });
+    expect(res.isError).toBe(true);
+    expect(text(res)).toMatch(/AGENT_KILL_SWITCH/);
+    expect(hs.calls).toHaveLength(0);
+    expect(logged[0]).toMatchObject({ outcome: "blocked", error: "AGENT_KILL_SWITCH is on" });
+  });
+
+  it("returns HubSpot errors as tool errors and logs them, without leaking the request", async () => {
+    const { client, logged } = await connected({ contacts: {} });
+    const res = await client.callTool({ name: "hubspot_get_contact", arguments: { contactId: "999" } });
+    expect(res.isError).toBe(true);
+    expect(text(res)).toMatch(/HubSpot 404/);
+    expect(logged[0]).toMatchObject({ outcome: "error", contactId: "999", fields: [] });
+  });
+
+  it("never logs field values, only field names", async () => {
+    const { client, logged } = await connected({ contacts: { "101": mikeContact() } });
+    await client.callTool({ name: "hubspot_get_contact", arguments: { contactId: "101" } });
+    expect(JSON.stringify(logged)).not.toMatch(/mike@example-fence\.test|Example Fence Co/);
+  });
+});

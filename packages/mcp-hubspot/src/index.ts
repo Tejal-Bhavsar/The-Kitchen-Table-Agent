@@ -1,1 +1,4 @@
-// MCP server wrapping HubSpot with an allowlist. Filled in step 5.
+export * from "./fields.ts";
+export * from "./hubspot-client.ts";
+export * from "./score-fields.ts";
+export * from "./server.ts";
