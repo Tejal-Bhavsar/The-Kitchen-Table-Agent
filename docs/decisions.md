@@ -162,6 +162,42 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 - **Rejected:** a hard-coded cut-off such as 0.7 (a number with no evidence behind it).
 - **Say it:** "I didn't invent a confidence threshold. I measured extraction accuracy first, then set the cut-off from the data."
 
+## D-027 · Build step 4 locally first, with a stand-in for reading HubSpot contacts
+- **Why:** everything in step 4 can be proven without accounts: PGlite stands in for Neon, the Inngest dev server for Inngest Cloud, and fake signed requests for HubSpot. A HubSpot webhook only says "contact 101 was created"; reading the form answers needs HubSpot access, which must go through the MCP server (D-008, step 5). A `ContactReader` interface is the seam: tests pass a fake, step 5 plugs in the real reader.
+- **Trade-off:** no real HubSpot event yet. Until step 5, queued events fail with a retryable error and are never lost.
+- **Rejected:** calling HubSpot's API directly from the worker (breaks D-008); connecting all four accounts first (slower, costs setup time before anything is proven).
+- **Say it:** "I proved the plumbing on my laptop first: signatures, duplicates, retries, dead letters. Real accounts only came in once the behaviour was tested."
+
+## D-028 · Dedupe HubSpot events on portal, subscription and event id together
+- **Why:** HubSpot's docs say `eventId` "is not guaranteed to be unique". Deduping on it alone could silently drop a real event. A retry keeps all three values, so it is still recognised.
+- **Trade-off:** if HubSpot ever reused all three for different events we would merge them; the unique contact id on leads still protects the lead table.
+- **Rejected:** `eventId` alone (the docs warn against it); hashing the whole payload (a retry changes `attemptNumber`, so it would look new).
+- **Say it:** "The docs say the event id isn't unique, so I didn't trust it alone. The key is account plus subscription plus event id."
+
+## D-029 · Idempotency at three levels, and a stored event is re-queued on retry
+- **Why:** the webhook stores each event once (unique key), the queue gets the same id as its idempotency key, and the worker checks the event's status and inserts the lead with `on conflict do nothing` on the unique contact id. If the queue is down, the webhook answers 503 so HubSpot retries; the retry finds the event still "queued" and sends it again. After the last retry the event is marked `dead_letter` for a person to look at.
+- **Trade-off:** more checks than strictly needed. The local run proved why: the Inngest dev server ran one event id twice, and the worker still made one lead.
+- **Rejected:** relying on the queue's dedupe alone; skipping every duplicate webhook (a lost queue send would never be retried).
+- **Say it:** "Every layer assumes the one before it might send twice. When the queue itself ran an event twice in testing, we still got exactly one lead."
+
+## D-030 · No consent, no lead
+- **Why:** if the contact did not agree to be contacted, nothing is stored as a lead and the event is marked skipped with the reason. The agent can never message someone who did not opt in.
+- **Trade-off:** a rep will not see those contacts in our tools; HubSpot still has them.
+- **Rejected:** storing them and filtering later (one missed filter means an unwanted email).
+- **Say it:** "Consent is checked before a lead even exists, so there's nothing for the agent to email by mistake."
+
+## D-031 · Workspace packages import with `.ts` file names
+- **Why:** packages ship TypeScript source so the web app, worker and tests share one copy without a build step. Next.js could not resolve `./x.js` imports inside them (see what-broke, 2026-12-20). Real `.ts` names work in tsc, Vitest, Node and both Next.js bundlers; `rewriteRelativeImportExtensions` turns them back into `.js` if a package is ever built.
+- **Trade-off:** a newer TypeScript feature; needs TypeScript 5.7 or later (we use 7).
+- **Rejected:** building every package to `dist` first (a watch process for development and an ordering step in CI); bundler-specific resolve aliases (Turbopack and webpack configure them differently).
+- **Say it:** "The build broke in a way no test could see, so I fixed the cause and added the production build to CI."
+
+## D-032 · The webhook endpoint fails closed and says little
+- **Why:** with no `HUBSPOT_CLIENT_SECRET` every webhook is refused (503). Bodies over 256 KB are refused before reading; signatures older or newer than 5 minutes are refused, so a captured request cannot be replayed. Errors return a short code only, and logs never include request bodies or field values (personal data).
+- **Trade-off:** less detail when debugging a rejected request; the stored event and its status carry what we need.
+- **Rejected:** accepting unsigned requests in development (a habit that leaks into production).
+- **Say it:** "If the secret is missing, nothing gets in. A bad request learns one word about why, and personal data never reaches the logs."
+
 ---
 
 ## Template for new decisions
@@ -177,6 +213,7 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 ## Open questions
 - [ ] What does Builder Prime's current after-hours agent handle today? (Ask Larry.)
 - [ ] Which backlog item do Lindsey and Jonathan most want first? (Ask Larry.)
+- [ ] Does Inngest Cloud honour event-id dedupe? The dev server did not (what-broke, 2026-12-20). Check when accounts are connected.
 - [ ] Can HubSpot's API book a meeting, or is a separate scheduler such as Cal.com needed? Verify in step 5.
 - [ ] Which email service sends replies (for example Resend)? Decide in step 7.
 - [ ] How are leads routed to reps today: by trade, by region, or round robin?
@@ -184,6 +221,7 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 ## Changelog
 | Date | Change |
 | --- | --- |
+| 2026-12-20 | Step 4 done: HubSpot webhook endpoint (v3 signatures, replay window, size limit), three-level idempotency, Inngest queue with retries and dead-letter, Next.js app, local-first wiring; 43 worker tests; real HTTP run; D-027 to D-032 |
 | 2026-12-19 | Step 3 done: `scoreLead` scoring engine, calculator maths with `config/calculator.yaml`, eval suite 1 (13 cases in `evals/scoring/cases.yaml`), 44 new tests; D-022 to D-026 |
 | 2026-12-19 | Added context, plan and safety docs; interview lines on every decision; D-019 to D-021 (guardrails, evals, branch-per-step workflow) |
 | 2026-12-19 | Moved to Claude Code on the Mac; private repo Tejal-Bhavsar/The-Kitchen-Table-Agent (D-018); CLAUDE.md added |
