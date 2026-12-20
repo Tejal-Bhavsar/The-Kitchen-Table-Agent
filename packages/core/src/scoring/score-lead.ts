@@ -1,7 +1,7 @@
-import type { Condition, ScoringConfig } from "../config/scoring-config.js";
-import type { CompanyFacts, FactKey, Source } from "../schemas/facts.js";
-import { ScoreResultSchema, type Reason, type ScoreResult, type Tier } from "../schemas/score.js";
-import type { IntentMetrics, Signal, SignalType } from "../schemas/signals.js";
+import type { Condition, ScoringConfig } from "../config/scoring-config.ts";
+import type { CompanyFacts, FactKey, Source } from "../schemas/facts.ts";
+import { ScoreResultSchema, type Reason, type ScoreResult, type Tier } from "../schemas/score.ts";
+import type { IntentMetrics, Signal, SignalType } from "../schemas/signals.ts";
 
 /**
  * Turns facts, signals and metrics into a score (D-003, D-004).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CompanyFactsSchema, LeadSubmissionSchema } from "../src/index.js";
+import { CompanyFactsSchema, LeadSubmissionSchema } from "../src/index.ts";
 
 const unknown = { status: "unknown", reason: "not stated anywhere" } as const;
 

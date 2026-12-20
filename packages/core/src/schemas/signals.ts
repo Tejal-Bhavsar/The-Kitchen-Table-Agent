@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SourceSchema } from "./facts.js";
+import { SourceSchema } from "./facts.ts";
 
 /**
  * Things a lead did. Facts describe who a company is (fit);

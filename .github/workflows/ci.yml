@@ -18,3 +18,5 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
+      # Catches bundling problems that typecheck and tests cannot see (what-broke 2026-12-20).
+      - run: pnpm --filter @kta/web build

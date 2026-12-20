@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { parseScoringConfig } from "../src/config/scoring-config.js";
-import { scoreLead } from "../src/scoring/score-lead.js";
-import type { IntentMetrics } from "../src/schemas/signals.js";
-import { makeFacts, mikeFacts, realScoringConfig, signal } from "./fixtures.js";
+import { parseScoringConfig } from "../src/config/scoring-config.ts";
+import { scoreLead } from "../src/scoring/score-lead.ts";
+import type { IntentMetrics } from "../src/schemas/signals.ts";
+import { makeFacts, mikeFacts, realScoringConfig, signal } from "./fixtures.ts";
 
 const config = realScoringConfig();
 const lossOf = (value: number): IntentMetrics => ({

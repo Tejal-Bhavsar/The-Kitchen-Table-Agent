@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { SourceSchema } from "./facts.js";
+import { SourceSchema } from "./facts.ts";
 
 export const TierSchema = z.enum(["A", "B", "C", "no_fit"]);
 export type Tier = z.infer<typeof TierSchema>;

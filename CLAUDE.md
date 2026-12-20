@@ -67,7 +67,7 @@ pnpm test        # database migration tests, then every package's tests
 
 ## Status
 
-Steps 1 to 3 done. **Next: step 4, webhooks and queue** (see `docs/plan.md`). Step 3 added `scoreLead` in `packages/core/src/scoring/`, the calculator maths with `config/calculator.yaml`, and eval suite 1 in `evals/scoring/cases.yaml` (D-022 to D-026).
+Steps 1 to 4 done. **Next: step 5, HubSpot MCP server** (see `docs/plan.md`). Step 4 added the HubSpot webhook endpoint in `apps/web`, ingest and queue logic in `apps/worker` (D-027 to D-032). Queued events wait on a `ContactReader` stand-in that step 5 replaces with the MCP server. Local run: `HUBSPOT_CLIENT_SECRET=dev INNGEST_DEV=1 pnpm --filter @kta/web dev`, plus `npx inngest-cli dev -u http://localhost:3000/api/inngest`.
 
 ## First-time setup on this Mac (do once)
 
