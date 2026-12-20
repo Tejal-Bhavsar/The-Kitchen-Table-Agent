@@ -240,6 +240,12 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 - **Rejected:** Cal.com (another account, and meetings would live outside HubSpot).
 - **Say it:** "The plan had Cal.com as a fallback in case HubSpot couldn't book. I checked: it can, through meeting links, so meetings land where the reps already work."
 
+## D-040 · The webhook app is read-only and subscribes to one event
+- **Why:** the HubSpot developer-platform app (in `hubspot/`) exists only to send webhooks. It asks for `crm.objects.contacts.read` and nothing else, makes no API calls, and subscribes to `contact.creation` only, in the legacy format our endpoint parses. It is built in the developer account and installed into the test account, which is HubSpot's model for test installs.
+- **Trade-off:** the newer `object.creation` subscription format is not used yet; switching needs a small parser change.
+- **Rejected:** the template's default subscriptions (property changes, deletions, privacy deletions: events we do not handle); write scopes on the app (the agent writes through the MCP server's service key, never through the webhook app).
+- **Say it:** "The app that sends webhooks can't change anything in HubSpot. It has one read scope and one subscription."
+
 ---
 
 ## Template for new decisions

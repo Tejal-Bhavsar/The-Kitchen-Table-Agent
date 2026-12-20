@@ -1,0 +1,20 @@
+{
+  "uid": "kta_webhooks_webhooks",
+  "type": "webhooks",
+  "config": {
+    "settings": {
+      "targetUrl": "https://the-kitchen-table-agent.vercel.app/api/webhooks/hubspot",
+      "maxConcurrentRequests": 10
+    },
+    "subscriptions": {
+      "crmObjects": [],
+      "legacyCrmObjects": [
+        {
+          "subscriptionType": "contact.creation",
+          "active": true
+        }
+      ],
+      "hubEvents": []
+    }
+  }
+}
