@@ -14,9 +14,11 @@
     "test": "vitest run",
     "mcp": "node --env-file-if-exists=../../.env src/bin/hubspot-mcp.ts",
     "setup-hubspot": "node --env-file-if-exists=../../.env src/bin/setup-hubspot.ts",
-    "migrate": "node --env-file-if-exists=../../.env src/bin/migrate.ts"
+    "migrate": "node --env-file-if-exists=../../.env src/bin/migrate.ts",
+    "eval:extraction": "node --env-file-if-exists=../../.env src/bin/eval-extraction.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.17.0",
     "@kta/core": "workspace:*",
     "@kta/mcp-hubspot": "workspace:*",
     "@modelcontextprotocol/client": "2.6.0",
