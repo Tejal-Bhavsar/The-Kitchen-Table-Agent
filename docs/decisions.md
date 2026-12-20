@@ -270,6 +270,7 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 ## Changelog
 | Date | Change |
 | --- | --- |
+| 2026-12-20 | Step 5 done: HubSpot MCP server (allowlist, score-from-facts, call log, kill switch), all four accounts connected (HubSpot test account 248452246, Neon, Inngest, Vercel), read-only webhook app; real end-to-end run: new HubSpot contact → webhook → Vercel → Inngest → MCP read → one lead in Neon in about 1.4 s; Mike scored fit 85, intent 50, tier A in HubSpot; 140 tests; D-033 to D-040 |
 | 2026-12-20 | Step 4 done: HubSpot webhook endpoint (v3 signatures, replay window, size limit), three-level idempotency, Inngest queue with retries and dead-letter, Next.js app, local-first wiring; 43 worker tests; real HTTP run; D-027 to D-032 |
 | 2026-12-19 | Step 3 done: `scoreLead` scoring engine, calculator maths with `config/calculator.yaml`, eval suite 1 (13 cases in `evals/scoring/cases.yaml`), 44 new tests; D-022 to D-026 |
 | 2026-12-19 | Added context, plan and safety docs; interview lines on every decision; D-019 to D-021 (guardrails, evals, branch-per-step workflow) |
