@@ -36,16 +36,16 @@ function fakeSite(pages: Record<string, string> = { "https://example-fence.test/
   };
 }
 
-const k = <T,>(value: T, quote: string, pageUrl = "https://example-fence.test/") => ({ status: "known" as const, value, quote, pageUrl, reason: null });
-const u = { status: "unknown", value: null, quote: null, pageUrl: null, reason: "not stated" } as const;
+const k = (value: string, quote: string, pageUrl = "https://example-fence.test/") => ({ status: "known" as const, value, quote, pageUrl, reason: "" });
+const u = { status: "unknown", value: "", quote: "", pageUrl: "", reason: "not stated" } as const;
 const mikeOutput: ExtractionOutput = {
-  trade: k("fencing" as const, "Ohio's fence experts"),
-  isContractorBusiness: k(true, "Our six install crews serve Columbus"),
-  crewCount: k(6, "Our six install crews"),
+  trade: k("fencing", "Ohio's fence experts"),
+  isContractorBusiness: k("true", "Our six install crews serve Columbus"),
+  crewCount: k("6", "Our six install crews"),
   locationCount: u,
   isFranchise: u,
   country: k("US", "Columbus, Ohio"),
-  currentTool: k({ category: "spreadsheet" as const, name: null }, "We run every job from a spreadsheet today.", "https://example-fence.test/about"),
+  currentTool: { ...k("spreadsheet", "We run every job from a spreadsheet today.", "https://example-fence.test/about"), toolName: "" },
 };
 
 function fakeModel(output: ExtractionOutput | "declined" = mikeOutput): FactModel & { calls: string[] } {
