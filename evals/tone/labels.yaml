@@ -1,0 +1,22 @@
+# A person's tone labels from /inbox/tone (D-061). Ground truth for the tone judge.
+labels:
+  t01: bad
+  t02: good
+  t03: good
+  t04: good
+  t05: good
+  t06: good
+  t07: good
+  t08: good
+  t09: good
+  t10: good
+  t11: good
+  t12: good
+  t13: good
+  t14: good
+  t15: good
+  t16: good
+  t17: good
+  t18: good
+  t19: good
+  t20: good
