@@ -155,6 +155,14 @@ describe("signals from the form", () => {
     const s = submission("1", { source: "demo_form", calculator: { trade: "fencing", avgJobValueUsd: 8000, materialCostPct: 40, laborCostPct: 25, leadsPerMonth: 40, costPerLeadUsd: 60, closeRatePct: 20, responseHabit: "next_day" } });
     expect(signalsFromSubmission(s as never).map((x) => x.type)).toEqual(["calculator_completed", "demo_requested"]);
   });
+
+  it("counts a ticked walkthrough box on the calculator as a demo request, once", () => {
+    const calc = submission("1", { source: "profit_calculator", wantsWalkthrough: true });
+    expect(signalsFromSubmission(calc as never).filter((x) => x.type === "demo_requested").map((x) => x.source.ref)).toEqual(["wantsWalkthrough"]);
+    const both = submission("1", { source: "demo_form", wantsWalkthrough: true });
+    expect(signalsFromSubmission(both as never).filter((x) => x.type === "demo_requested")).toHaveLength(1);
+    expect(signalsFromSubmission(submission("1", { source: "profit_calculator" }) as never).map((x) => x.type)).toEqual([]);
+  });
 });
 
 describe("the whole lead workflow (webhook → lead → facts → score → HubSpot)", () => {

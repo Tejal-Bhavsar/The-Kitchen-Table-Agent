@@ -53,6 +53,8 @@ describe("contactToSubmission", () => {
   it("parses calculator answers, and marks broken JSON so validation rejects it", () => {
     expect(contactToSubmission("1", { ...mikeContact(), kta_calculator_json: '{"trade":"fencing"}' }).calculator).toEqual({ trade: "fencing" });
     expect(contactToSubmission("1", { ...mikeContact(), kta_calculator_json: "{oops" }).calculator).toBe("invalid JSON");
+    expect(contactToSubmission("1", { ...mikeContact(), kta_wants_walkthrough: "true" }).wantsWalkthrough).toBe(true);
+    expect(contactToSubmission("1", { ...mikeContact(), kta_wants_walkthrough: "false" })).not.toHaveProperty("wantsWalkthrough");
   });
 });
 

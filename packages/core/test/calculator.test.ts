@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateProfit, calculatorMetrics } from "../src/calculator/calculate-profit.ts";
+import { calculateProfit, calculatorMetrics, defaultUpliftPct } from "../src/calculator/calculate-profit.ts";
 import { parseCalculatorConfig } from "../src/calculator/calculator-config.ts";
 import type { CalculatorInput } from "../src/schemas/lead.ts";
 import { realCalculatorConfig, repoFile } from "./fixtures.ts";
@@ -29,8 +29,33 @@ describe("calculateProfit", () => {
       monthlyProfitUsd: 20000,
       fastCloseRatePct: 28.6,
       monthlyLossUsd: 9600,
+      upliftPct: 42.9,
+      upliftChosenBy: "default",
       assumptionsVersion: config.version,
     });
+  });
+
+  it("uses the contractor's own assumption from the slider when given (D-058)", () => {
+    // 20% close rate, 10% more jobs: 22%, 0.8 more jobs x 2800 = 2240.
+    const r = calculateProfit({ ...mike, fasterReplyUpliftPct: 10 }, config);
+    expect(r).toMatchObject({ fastCloseRatePct: 22, monthlyLossUsd: 2240, upliftPct: 10, upliftChosenBy: "contractor" });
+    expect(calculateProfit({ ...mike, fasterReplyUpliftPct: 0 }, config).monthlyLossUsd).toBe(0);
+  });
+
+  it("caps the contractor's assumption too, and rejects one out of range", () => {
+    expect(calculateProfit({ ...mike, closeRatePct: 50, fasterReplyUpliftPct: 200 }, config).fastCloseRatePct).toBe(config.maxCloseRatePct);
+    expect(() => calculateProfit({ ...mike, fasterReplyUpliftPct: 500 }, config)).toThrow();
+    expect(() => calculateProfit({ ...mike, fasterReplyUpliftPct: -1 }, config)).toThrow();
+  });
+
+  it("gives the default assumption for each habit from calculator.yaml", () => {
+    expect(defaultUpliftPct("within_5_minutes", config)).toBe(0);
+    expect(defaultUpliftPct("next_day", config)).toBeCloseTo(42.857, 2);
+  });
+
+  it("marks a metric built on the contractor's own assumption in its source", () => {
+    const m = calculatorMetrics(calculateProfit({ ...mike, fasterReplyUpliftPct: 10 }, config));
+    expect(m.calculatorMonthlyLossUsd?.source.ref).toBe(`monthlyLossUsd@${config.version}+contractor-assumption`);
   });
 
   it("shows no loss for a contractor who already answers within 5 minutes", () => {

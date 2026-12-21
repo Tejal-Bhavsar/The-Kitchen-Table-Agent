@@ -1,7 +1,7 @@
 import "server-only";
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { parseCalculatorConfig, parseProductFacts, type ProductFacts } from "@kta/core";
+import { parseCalculatorConfig, parseProductFacts, type CalculatorConfig, type ProductFacts } from "@kta/core";
 import {
   buildHubSpotServer,
   connectMcpClient,
@@ -11,6 +11,7 @@ import {
   mcpMeetingDeps,
   createResendSender,
   createFunctions,
+  createHubSpotFormContactWriter,
   createMcpContactReader,
   createPostgresDb,
   migrate,
@@ -22,6 +23,7 @@ import {
   type Guardrails,
   type MeetingDeps,
   type SendDeps,
+  type FormDeps,
 } from "@kta/worker";
 import type { Client } from "@modelcontextprotocol/client";
 
@@ -163,7 +165,7 @@ export function workerFunctions() {
       model: apiKey ? createClaudeFactModel({ apiKey }) : null,
       guardrails,
       mcp: mcpClient,
-      calculatorConfig: parseCalculatorConfig(readFileSync(path.join(repoRoot, "config", "calculator.yaml"), "utf8")),
+      calculatorConfig: calculatorConfig(),
       reply: {
         model: apiKey ? createClaudeReplyModel({ apiKey }) : null,
         productFacts: productFacts(),
@@ -173,4 +175,30 @@ export function workerFunctions() {
       },
     },
   });
+}
+
+let calcConfig: CalculatorConfig | undefined;
+export function calculatorConfig(): CalculatorConfig {
+  calcConfig ??= parseCalculatorConfig(readFileSync(path.join(repoRoot, "config", "calculator.yaml"), "utf8"));
+  return calcConfig;
+}
+
+/** FORM_SECRET signs the calculator form's tokens (D-057). Short or missing: the form is closed. */
+export function formSecret(): string | undefined {
+  const s = process.env.FORM_SECRET;
+  return s && s.length >= 24 ? s : undefined;
+}
+
+/** The calculator form writes its contact with the service key; it is the website form, not the agent (D-055). */
+export function formDeps(): FormDeps {
+  const key = process.env.HUBSPOT_SERVICE_KEY;
+  const daily = Number(process.env.FORM_DAILY_LIMIT);
+  return {
+    db: lazyDb,
+    secret: formSecret(),
+    demoInbox: process.env.DEMO_INBOX || undefined,
+    hubspot: key ? createHubSpotFormContactWriter({ token: key }) : undefined,
+    calculatorConfig: calculatorConfig(),
+    ...(Number.isInteger(daily) && daily >= 0 ? { dailyTotal: daily } : {}),
+  };
 }

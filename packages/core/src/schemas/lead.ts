@@ -21,6 +21,12 @@ export const CalculatorInputSchema = z.object({
   costPerLeadUsd: z.number().min(0).max(10_000),
   closeRatePct: z.number().min(0).max(100),
   responseHabit: ResponseHabitSchema,
+  /**
+   * How many more jobs (in %) the contractor thinks they would win by answering
+   * within 5 minutes, set on the page's slider (D-058). Missing: the default
+   * from calculator.yaml for their response habit.
+   */
+  fasterReplyUpliftPct: z.number().min(0).max(200).optional(),
 }).refine((c) => c.materialCostPct + c.laborCostPct <= 100, {
   message: "Material and labor cost together cannot exceed 100% of the job value",
   path: ["laborCostPct"],
@@ -43,5 +49,7 @@ export const LeadSubmissionSchema = z.object({
   consentToContact: z.literal(true),
   source: z.enum(["profit_calculator", "demo_form", "other"]),
   calculator: CalculatorInputSchema.optional(),
+  /** Ticked "I'd like a walkthrough" on the form: a buying signal (D-004). */
+  wantsWalkthrough: z.boolean().optional(),
 });
 export type LeadSubmission = z.infer<typeof LeadSubmissionSchema>;

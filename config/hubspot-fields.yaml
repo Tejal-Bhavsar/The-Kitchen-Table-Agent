@@ -9,7 +9,7 @@
 #                 written by the agent.
 # Change it:      bump `version`, open a pull request, re-run the setup script.
 
-version: "2026-12-20.2"
+version: "2026-12-21.1"
 
 # Custom fields live in their own group, so they are easy to find in HubSpot.
 group:
@@ -53,6 +53,14 @@ properties:
     label: "Calculator answers (JSON)"
     type: string
     fieldType: textarea
+  - name: kta_wants_walkthrough
+    access: read
+    label: "Asked for a walkthrough"
+    type: bool
+    fieldType: booleancheckbox
+    options:
+      - { label: "Yes", value: "true" }
+      - { label: "No", value: "false" }
 
   # --- Score fields: the only fields the agent may write ---
   - name: kta_fit

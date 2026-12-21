@@ -14,6 +14,10 @@ export interface ProfitResult {
   fastCloseRatePct: number;
   /** Extra profit a month at that faster close rate: the cost of slow follow-up. */
   monthlyLossUsd: number;
+  /** More jobs (in %) assumed from answering within 5 minutes, before the cap. */
+  upliftPct: number;
+  /** Who set that assumption: the contractor on the slider, or calculator.yaml. */
+  upliftChosenBy: "contractor" | "default";
   /** Version of calculator.yaml used, so a number can always be traced (D-025). */
   assumptionsVersion: string;
 }
@@ -39,9 +43,10 @@ export function calculateProfit(input: CalculatorInput, config: CalculatorConfig
   const leadSpend = c.leadsPerMonth * c.costPerLeadUsd;
   const monthlyProfit = jobsPerMonth * profitPerJob - leadSpend;
 
-  const retained = config.closeRateRetained[c.responseHabit];
+  const chosen = c.fasterReplyUpliftPct !== undefined;
+  const upliftPct = chosen ? c.fasterReplyUpliftPct! : defaultUpliftPct(c.responseHabit, config);
   // Never assume a faster reply makes the close rate worse, and never above the cap.
-  const fastCloseRatePct = Math.max(c.closeRatePct, Math.min(c.closeRatePct / retained, config.maxCloseRatePct));
+  const fastCloseRatePct = Math.max(c.closeRatePct, Math.min(c.closeRatePct * (1 + upliftPct / 100), config.maxCloseRatePct));
   const fastJobsPerMonth = (c.leadsPerMonth * fastCloseRatePct) / 100;
   const monthlyLoss = (fastJobsPerMonth - jobsPerMonth) * profitPerJob;
 
@@ -51,8 +56,18 @@ export function calculateProfit(input: CalculatorInput, config: CalculatorConfig
     monthlyProfitUsd: round(monthlyProfit),
     fastCloseRatePct: round1(fastCloseRatePct),
     monthlyLossUsd: round(monthlyLoss),
+    upliftPct: round1(upliftPct),
+    upliftChosenBy: chosen ? "contractor" : "default",
     assumptionsVersion: config.version,
   };
+}
+
+/**
+ * The default assumption for a response habit, from calculator.yaml: keeping
+ * 70% of the 5-minute close rate means answering fast wins 1/0.7 - 1 = 42.9% more.
+ */
+export function defaultUpliftPct(habit: CalculatorInput["responseHabit"], config: CalculatorConfig): number {
+  return (1 / config.closeRateRetained[habit] - 1) * 100;
 }
 
 /** The calculator result as intent metrics, with the calculator as the source (D-024). */
@@ -60,7 +75,7 @@ export function calculatorMetrics(result: ProfitResult): IntentMetrics {
   return {
     calculatorMonthlyLossUsd: {
       value: result.monthlyLossUsd,
-      source: { kind: "calculator", ref: `monthlyLossUsd@${result.assumptionsVersion}` },
+      source: { kind: "calculator", ref: `monthlyLossUsd@${result.assumptionsVersion}${result.upliftChosenBy === "contractor" ? "+contractor-assumption" : ""}` },
     },
   };
 }

@@ -330,6 +330,30 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 - **Rejected:** a made-up deliverable domain (it would email a stranger); skipping booking in the demo (the booking is what the interview should see).
 - **Say it:** "The booking failed safely: HubSpot refused a fake address, nothing was sent, and the error told the rep exactly what to fix."
 
+## D-055 · The calculator form creates the HubSpot contact; the pipeline does the rest
+- **Why:** a form fill should enter exactly the way every lead does today: as a HubSpot contact. Our `/api/calculator` route writes the contact with the service key, and the existing webhook, facts, score and draft steps take over, so there is one path to test, not two. The form writes only a fixed list of contact and form fields (`FORM_FIELDS`); a test checks each is in `hubspot-fields.yaml` and none is a score field the agent writes. The agent itself still cannot create contacts (D-034).
+- **Trade-off:** we depend on HubSpot's webhook to start the work (about a second). If HubSpot is down, the form says so and nothing is half-done.
+- **Rejected:** starting the pipeline straight from the form (a second way in, and no HubSpot record for reps); HubSpot's own forms API (a form to build and keep in sync in HubSpot, and less control over checks).
+- **Say it:** "The calculator doesn't have a side door. It creates a HubSpot contact, exactly like any form on the site, and the same tested pipeline picks it up."
+
+## D-056 · The demo form never asks for an email
+- **Why:** the live site is public, so an interviewer might type a real address. The form asks only for a first name, company and optional website, and says to use made-up details. The contact gets a fresh `+tag` alias of `DEMO_INBOX` (D-054), so no real person can receive anything, not even a HubSpot meeting invite. The visitor's IP address is kept only as a keyed hash for rate limits.
+- **Trade-off:** less realistic than a real form. A production version would ask for the email and keep the same checks.
+- **Rejected:** taking the email and not using it (collecting personal data we do not need); a fixed fake address for everyone (all submissions would merge into one HubSpot contact).
+- **Say it:** "On the public demo you can't give me your email even if you try. Every lead gets an alias of my demo inbox, so the worst case is I get an email."
+
+## D-057 · Form spam protection: five cheap layers, no CAPTCHA yet
+- **Why:** in order: same-site requests only, JSON under 16 KB, strict input limits (Zod, no extra fields), a hidden field bots fill (told "ok", nothing happens), a signed form token that must be 3 seconds to 2 hours old, 5 tries an hour per address (failed tries count), and a daily total (`FORM_DAILY_LIMIT`, default 50) that also caps model spend. Every try is logged in `form_submissions` with its outcome. `FORM_SECRET` missing: the form is closed and the numbers still work.
+- **Trade-off:** a determined bot that runs JavaScript and waits can still get 5 through an hour; the daily total and approval mode bound the damage.
+- **Rejected:** a CAPTCHA now (another account and a worse form; add Cloudflare Turnstile if spam appears); rate limits in memory (serverless instances do not share memory).
+- **Say it:** "Spam can't cost us money or email anyone: it's trapped, slowed, capped per address and per day, and a person still approves every reply."
+
+## D-058 · The contractor sets the key assumption with a slider
+- **Why:** the "faster replies win more jobs" figure is a placeholder (D-025), so the page shows it as an estimate, starts from our assumption for their response habit, and lets the contractor drag it to their own guess. That guess travels with their answers (`fasterReplyUpliftPct`), so the score uses the same number they saw, and the metric's source says it was the contractor's assumption.
+- **Trade-off:** a contractor can talk the estimate up or down. That is fine: it is their what-if, not our claim.
+- **Rejected:** a fixed number shown as fact (an invented claim); hiding the estimate until research arrives (the estimate is what makes the calculator useful).
+- **Say it:** "The one number we can't prove, we don't claim. The page says it's an estimate and lets the contractor set it."
+
 ---
 
 ## Template for new decisions
@@ -354,6 +378,7 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 ## Changelog
 | Date | Change |
 | --- | --- |
+| 2026-12-21 | Step 8 done: `/calculator` page with live results and an assumption slider; the form creates a HubSpot contact with form fields only, and the existing pipeline drafts the reply; consent required, no email collected, bot trap, form token, per-address and daily limits, every try logged; real run: form → HubSpot contact → lead → score → draft in the inbox; D-055 to D-058 |
 | 2026-12-21 | Step 7b done: conversations (rules first, Haiku classifies, code decides), handoffs and unsubscribes reach HubSpot `kta_agent_status`, real open times from the HubSpot meeting link, booking only when a person approves the confirmation, daily email limit; live demo: Dana (fake) replied, picked a time, a rep approved, HubSpot booked it and showed "Meeting booked"; eval suite 4: 92%, handoffs 9/9, attacks 5/5; 348 tests; D-051 to D-054 |
 | 2026-12-20 | Step 7a done: approved product facts from builderprime.com with quotes, Sonnet 5.5 first replies with code-decided action and claims, pricing, competitor and personal-data checks, approval inbox with password, send once through Resend to the demo inbox only; live: approved draft reached the demo inbox; eval suites 3 and 5: 100% and 88%, attacks 6/6; D-046 to D-050 |
 | 2026-12-20 | Step 6 done: SSRF-safe website reader, Haiku 5.5 fact extraction with quote and number checks, extract and score steps with budget, kill switch and cost log, SDK-rejected MCP calls logged; eval suite 2 (24 fake sites): 165/168 facts correct (98.2%), 0 invented, $0.0073 per run; 217 tests; D-041 to D-045 |

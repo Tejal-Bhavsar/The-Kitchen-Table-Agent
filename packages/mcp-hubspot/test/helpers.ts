@@ -73,6 +73,7 @@ export const mikeContact = () => ({
   kta_lead_source: "profit_calculator",
   kta_submitted_at: "2026-12-20T02:14:00.000Z",
   kta_calculator_json: null,
+  kta_wants_walkthrough: null,
 });
 
 /** A connected MCP client and server, with a fake HubSpot behind it. */
