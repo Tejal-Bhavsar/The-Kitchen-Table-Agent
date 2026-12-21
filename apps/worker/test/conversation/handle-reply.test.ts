@@ -97,8 +97,22 @@ describe("handleInboundReply (D-051, D-052)", () => {
     const { leadId, deps, email, send } = await conversation({ classifier: classifier({ intent: "pick_time", chosenOption: "1" }) });
     const out = await handleInboundReply(leadId, "Option 1 please", deps);
     const before = email.sent.length;
-    await expect(approveAndSend(out.draftId!, { ...send, meetings: meetings({ book: async () => { throw new Error("That time is no longer open"); } }) }, { by: "rep" })).rejects.toThrow(/Not booked, so not sent/);
+    await expect(approveAndSend(out.draftId!, { ...send, meetings: meetings({ book: async () => { throw new Error("That time is no longer open"); } }) }, { by: "rep" })).rejects.toThrow(/Not booked, so not sent.*offer new times/);
     expect(email.sent).toHaveLength(before);
+  });
+
+  it("keeps the same draft approvable when HubSpot rejects the contact's email (what-broke 2026-12-21)", async () => {
+    const { leadId, deps, email, send, m } = await conversation({ classifier: classifier({ intent: "pick_time", chosenOption: "1" }) });
+    const out = await handleInboundReply(leadId, "Option 1 please", deps);
+    const before = email.sent.length;
+    const badEmail = meetings({ book: async () => { throw new Error("HubSpot 400 (VALIDATION_ERROR): The provided email, `dana@example.com` was invalid."); } });
+    await expect(approveAndSend(out.draftId!, { ...send, meetings: badEmail }, { by: "rep" })).rejects.toThrow(/fix it on the contact in HubSpot, then approve this draft again/);
+    expect(email.sent).toHaveLength(before);
+
+    // After the email is fixed in HubSpot, approving the same draft books once and sends.
+    await approveAndSend(out.draftId!, send, { by: "rep" });
+    expect(m.booked).toHaveLength(1);
+    expect(email.sent).toHaveLength(before + 1);
   });
 
   it("stops on STOP without calling any model, withdraws drafts, and never sends again", async () => {
