@@ -1,16 +1,21 @@
 import "server-only";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { parseCalculatorConfig } from "@kta/core";
 import {
   buildHubSpotServer,
+  connectMcpClient,
+  createClaudeFactModel,
   createFunctions,
   createMcpContactReader,
   createPostgresDb,
   migrate,
   notConnectedContactReader,
+  safeFetcher,
   type ContactReader,
   type Db,
 } from "@kta/worker";
+import type { Client } from "@modelcontextprotocol/client";
 
 /**
  * Server wiring for the web app: database, secrets and worker dependencies.
@@ -64,20 +69,49 @@ export function hubspotClientSecret(): string | undefined {
   return secret && secret.length > 0 ? secret : undefined;
 }
 
-let readerPromise: Promise<ContactReader> | undefined;
+let mcpPromise: Promise<Client> | undefined;
 
-/** Reads contacts through the MCP server once HubSpot is connected; built on first use. */
+/** One in-process MCP client for the worker: the only door into HubSpot (D-008). */
+function mcpClient(): Promise<Client> {
+  if (!process.env.HUBSPOT_SERVICE_KEY) return Promise.reject(new Error("HUBSPOT_SERVICE_KEY is not set"));
+  mcpPromise ??= connectMcpClient(buildHubSpotServer({ db: lazyDb, repoRoot })).catch((err: unknown) => {
+    mcpPromise = undefined;
+    throw err;
+  });
+  return mcpPromise;
+}
+
+/** Reads contacts through the MCP server once HubSpot is connected. */
 const contactReader: ContactReader = {
   async getLeadSubmission(id) {
     if (!process.env.HUBSPOT_SERVICE_KEY) return notConnectedContactReader.getLeadSubmission(id);
-    readerPromise ??= createMcpContactReader(buildHubSpotServer({ db: lazyDb, repoRoot })).catch((err: unknown) => {
-      readerPromise = undefined;
-      throw err;
-    });
-    return (await readerPromise).getLeadSubmission(id);
+    return (await createMcpContactReader(await mcpClient())).getLeadSubmission(id);
   },
 };
 
+/** DAILY_TOKEN_BUDGET_USD, defaulting to $5 if missing or not a number (D-010). */
+function dailyBudgetUsd(): number {
+  const n = Number(process.env.DAILY_TOKEN_BUDGET_USD);
+  return Number.isFinite(n) && n >= 0 ? n : 5;
+}
+
 export function workerFunctions() {
-  return createFunctions({ db: lazyDb, contacts: contactReader });
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  return createFunctions({
+    db: lazyDb,
+    contacts: contactReader,
+    enrich: {
+      fetcher: safeFetcher,
+      model: apiKey ? createClaudeFactModel({ apiKey }) : null,
+      // Read at call time, so flipping the switch in Vercel takes effect on the next run.
+      guardrails: {
+        killSwitchOn: () => process.env.AGENT_KILL_SWITCH === "on",
+        get dailyBudgetUsd() {
+          return dailyBudgetUsd();
+        },
+      },
+      mcp: mcpClient,
+      calculatorConfig: parseCalculatorConfig(readFileSync(path.join(repoRoot, "config", "calculator.yaml"), "utf8")),
+    },
+  });
 }

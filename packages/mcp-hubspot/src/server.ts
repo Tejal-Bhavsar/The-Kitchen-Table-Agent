@@ -104,6 +104,30 @@ export function createHubSpotMcpServer(deps: ServerDeps): McpServer {
       }),
   );
 
+  // Calls the SDK rejects before our handlers run (unknown tool, extra or invalid
+  // arguments) are logged here, so every call leaves a row (D-036). Calls that
+  // reach a handler are logged by run() below, so nothing is counted twice.
+  server.server.use("tools/call", async (request, ctx, next) => {
+    const started = performance.now();
+    const params = (request.params ?? {}) as { name?: unknown; arguments?: unknown };
+    const tool = typeof params.name === "string" ? params.name.slice(0, 100) : "(none)";
+    const args = params.arguments && typeof params.arguments === "object" ? (params.arguments as Record<string, unknown>) : {};
+    const contactId = typeof args.contactId === "string" && /^\d{1,20}$/.test(args.contactId) ? args.contactId : null;
+    // Argument names only, never values (they may hold personal data).
+    const fields = Object.keys(args).slice(0, 20).map((k) => k.slice(0, 60));
+    const record = (error: string) =>
+      deps.log.record({ tool, contactId, outcome: "blocked", fields, error: error.slice(0, 300), durationMs: Math.round(performance.now() - started) });
+    try {
+      const result = (await next(request, ctx)) as { isError?: boolean; content?: Array<{ text?: string }> };
+      const text = result.content?.[0]?.text ?? "";
+      if (result.isError && /^Input validation error/.test(text)) await record(text);
+      return result as never;
+    } catch (err) {
+      await record(err instanceof Error ? err.message : "Rejected by the MCP server");
+      throw err;
+    }
+  });
+
   return server;
 }
 
