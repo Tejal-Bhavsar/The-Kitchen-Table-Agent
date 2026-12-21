@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import * as z from "zod";
+import { normalizeForChecks } from "@kta/core";
 import { EXTRACT_MODEL, HAIKU_PRICES, costUsd, type ModelUsage } from "../extract/fact-model.ts";
 
 /**
@@ -32,7 +33,8 @@ const CARD_NUMBER = /\b(?:\d[ -]?){13,19}\b/;
 const PAYMENT_WORDS = /\b(my card|card number|credit card|debit card|cvv|cvc|expir(y|ation)|bank account|routing number|account number|charge me|wire (the )?money)\b/i;
 
 /** Deterministic signals from the contractor's own words. */
-export function ruleSignals(text: string): RuleSignals {
+export function ruleSignals(raw: string): RuleSignals {
+  const text = normalizeForChecks(raw); // "ＳＴＯＰ" is STOP too (red team, step 9)
   return {
     unsubscribe: UNSUBSCRIBE.test(text),
     legal: LEGAL.test(text),
