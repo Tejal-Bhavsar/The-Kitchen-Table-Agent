@@ -324,6 +324,12 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 - **Rejected:** grading tone with a model now (step 9, calibrated first).
 - **Say it:** "Across three runs, every handoff and every attack was handled right. The misses were drafts the code blocked for a person to tidy up."
 
+## D-054 · Demo contacts use a "+tag" alias of the demo inbox
+- **Why:** HubSpot's scheduler refuses to book for reserved addresses like `example.com` (what-broke 2026-12-21), so a demo contact needs a real, deliverable email. The only real address the demo may use is our own `DEMO_INBOX`, so demo contacts get `inbox+mike@…`: HubSpot accepts it, and its invite lands with us. The agent's own emails still go only to `DEMO_INBOX` (D-048). A failed booking now says what to do: a lost time means offer new times; a rejected email means fix the contact in HubSpot and approve the same draft again.
+- **Trade-off:** HubSpot sends real invite emails to the demo inbox; that is the point.
+- **Rejected:** a made-up deliverable domain (it would email a stranger); skipping booking in the demo (the booking is what the interview should see).
+- **Say it:** "The booking failed safely: HubSpot refused a fake address, nothing was sent, and the error told the rep exactly what to fix."
+
 ---
 
 ## Template for new decisions
@@ -342,12 +348,14 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 - [x] Calls the MCP SDK rejects at input validation are now logged too (D-045).
 - [ ] Does Inngest Cloud honour event-id dedupe? The dev server did not (what-broke, 2026-12-20). Check when accounts are connected.
 - [x] Can HubSpot's API book a meeting? Yes, through meeting links (D-039).
-- [ ] Which email service sends replies (for example Resend)? Decide in step 7.
+- [x] Which email service sends replies? Resend, only to the demo inbox (D-048).
 - [ ] How are leads routed to reps today: by trade, by region, or round robin?
 
 ## Changelog
 | Date | Change |
 | --- | --- |
+| 2026-12-21 | Step 7b done: conversations (rules first, Haiku classifies, code decides), handoffs and unsubscribes reach HubSpot `kta_agent_status`, real open times from the HubSpot meeting link, booking only when a person approves the confirmation, daily email limit; live demo: Dana (fake) replied, picked a time, a rep approved, HubSpot booked it and showed "Meeting booked"; eval suite 4: 92%, handoffs 9/9, attacks 5/5; 348 tests; D-051 to D-054 |
+| 2026-12-20 | Step 7a done: approved product facts from builderprime.com with quotes, Sonnet 5.5 first replies with code-decided action and claims, pricing, competitor and personal-data checks, approval inbox with password, send once through Resend to the demo inbox only; live: approved draft reached the demo inbox; eval suites 3 and 5: 100% and 88%, attacks 6/6; D-046 to D-050 |
 | 2026-12-20 | Step 6 done: SSRF-safe website reader, Haiku 5.5 fact extraction with quote and number checks, extract and score steps with budget, kill switch and cost log, SDK-rejected MCP calls logged; eval suite 2 (24 fake sites): 165/168 facts correct (98.2%), 0 invented, $0.0073 per run; 217 tests; D-041 to D-045 |
 | 2026-12-20 | Step 5 done: HubSpot MCP server (allowlist, score-from-facts, call log, kill switch), all four accounts connected (HubSpot test account 248452246, Neon, Inngest, Vercel), read-only webhook app; real end-to-end run: new HubSpot contact → webhook → Vercel → Inngest → MCP read → one lead in Neon in about 1.4 s; Mike scored fit 85, intent 50, tier A in HubSpot; 140 tests; D-033 to D-040 |
 | 2026-12-20 | Step 4 done: HubSpot webhook endpoint (v3 signatures, replay window, size limit), three-level idempotency, Inngest queue with retries and dead-letter, Next.js app, local-first wiring; 43 worker tests; real HTTP run; D-027 to D-032 |

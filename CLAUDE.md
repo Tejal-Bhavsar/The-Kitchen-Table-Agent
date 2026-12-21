@@ -67,7 +67,7 @@ pnpm test        # database migration tests, then every package's tests
 
 ## Status
 
-Steps 1 to 6 done. **Next: step 7, reply and booking with Sonnet** (see `docs/plan.md`). Live: https://the-kitchen-table-agent.vercel.app with Neon, Inngest Cloud and HubSpot test account 248452246. A new HubSpot contact becomes a lead, its website is read safely (`apps/worker/src/extract/`), Haiku 5.5 proposes facts that code checks, the rules score it, and the score is written to HubSpot through `packages/mcp-hubspot`. Eval suite 2: `pnpm --filter @kta/worker eval:extraction` (real model, about $0.01). Setup scripts: `pnpm --filter @kta/worker migrate | setup-hubspot | mcp`.
+Steps 1 to 7 done. **Next: step 8, the profit calculator** (see `docs/plan.md`). Live: https://the-kitchen-table-agent.vercel.app with Neon, Inngest Cloud, Resend and HubSpot test account 248452246. A new HubSpot contact becomes a lead, its website is read safely (`apps/worker/src/extract/`), Haiku 5.5 proposes facts that code checks, the rules score it, and the score is written to HubSpot through `packages/mcp-hubspot`. Sonnet 5.5 drafts the reply (`apps/worker/src/reply/`); a person approves it in `/inbox` and it is sent once, to the demo inbox only. Contractor replies are classified (`apps/worker/src/conversation/`), handed off, answered or turned into a booking confirmation; approving it books through the HubSpot meeting link. Evals: `pnpm --filter @kta/worker eval:extraction | eval:replies | eval:conversations` (real models, a few cents each). Setup scripts: `pnpm --filter @kta/worker migrate | setup-hubspot | mcp`; demo contact: `node --env-file=.env apps/worker/src/bin/seed-demo-contact.ts` (a "+mike" alias of `DEMO_INBOX`, D-054).
 
 ## First-time setup on this Mac (do once)
 
