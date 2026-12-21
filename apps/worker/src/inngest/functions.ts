@@ -4,6 +4,7 @@ import { Inngest, NonRetriableError } from "inngest";
 import type { Db } from "../db.ts";
 import { extractFactsForLead, scoreAndWrite, type ExtractDeps } from "../extract/enrich-lead.ts";
 import { ModelConfigError } from "../extract/fact-model.ts";
+import { draftReplyForLead, type ReplyDeps } from "../reply/lead-reply.ts";
 import type { ContactReader } from "../ingest/contacts.ts";
 import { ContactNotFoundError } from "../ingest/contacts.ts";
 import { InvalidLeadError, markDeadLetter, markFailed, processLeadEvent } from "../ingest/process-lead.ts";
@@ -32,6 +33,8 @@ export const inngestQueue: EventQueue = {
 export interface EnrichDeps extends Omit<ExtractDeps, "db"> {
   mcp: () => Promise<Client>;
   calculatorConfig: CalculatorConfig;
+  /** Step 7a: draft the first reply and park it for approval. */
+  reply?: Omit<ReplyDeps, "db" | "guardrails">;
 }
 
 export function createFunctions(deps: { db: Db; contacts: ContactReader; enrich?: EnrichDeps }) {
@@ -84,7 +87,12 @@ export function createFunctions(deps: { db: Db; contacts: ContactReader; enrich?
         scoreAndWrite(leadId, facts, { db: deps.db, mcp: await enrich.mcp(), calculatorConfig: enrich.calculatorConfig }),
       );
       console.info(JSON.stringify({ msg: "lead scored", leadId, tier: score.tier, fit: score.fit, intent: score.intent, reusedFacts: facts.reused }));
-      return { ...created, tier: score.tier, fit: score.fit, intent: score.intent };
+
+      const reply = enrich.reply;
+      const draft = reply
+        ? await step.run("draft-reply", async () => draftReplyForLead(leadId, facts, score, { db: deps.db, guardrails: enrich.guardrails, ...reply }))
+        : undefined;
+      return { ...created, tier: score.tier, fit: score.fit, intent: score.intent, ...(draft ? { draftStatus: draft.status } : {}) };
     },
   );
 
