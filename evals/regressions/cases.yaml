@@ -36,3 +36,4 @@ entries:
   - { date: 2026-12-21, about: "HubSpot refused an example.com email at booking", guard: test, file: apps/worker/test/conversation/handle-reply.test.ts, contains: "keeps the same draft approvable when HubSpot rejects the contact's email" }
   - { date: 2026-12-21, about: "Approval off plus the email limit crashed drafting", guard: test, file: apps/worker/test/guardrails.test.ts, contains: "holds the draft for a person instead of failing the run" }
   - { date: 2026-12-21, about: "14 red-team attacks got past the draft and reply checks", guard: test, file: apps/worker/test/red-team.test.ts, contains: "draft check blocks %s" }
+  - { date: 2026-12-21, about: "The ordinary word 'production' blocked a good demo draft", guard: test, file: apps/worker/test/reply/reply-checks.test.ts, contains: "lets 'production' be an ordinary word" }

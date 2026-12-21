@@ -12,7 +12,7 @@
 # them (for example "QuickBooks"), it must cite a fact that lists it, or the
 # claims check blocks the draft.
 
-version: "2026-12-20.1"
+version: "2026-12-21.1"
 
 facts:
   - id: platform
@@ -55,7 +55,7 @@ facts:
     claim: "Production management includes a GPS-based time clock, work orders, subcontractor management and production scheduling."
     quote: "With GPS-based time clock, work orders, subcontractor management, production scheduling, and more"
     url: https://www.builderprime.com/features
-    mentions: [production, gps, "time clock", "work orders", subcontractor, subcontractors, scheduling]
+    mentions: ["production management", "production scheduling", gps, "time clock", "work orders", subcontractor, subcontractors, scheduling]
 
   - id: payments
     claim: "It supports electronic invoicing and in-app payments by credit card and ACH."

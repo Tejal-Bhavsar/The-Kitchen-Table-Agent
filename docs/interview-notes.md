@@ -16,7 +16,7 @@ Short and spoken. The "Say it" line for every decision is in `docs/decisions.md`
 | Replies (suite 3) | 75 to 88% clean first time; misses are blocked for a person, never unsafe |
 | Conversations (suite 4) | 92%; handoffs and unsubscribes 9 of 9 |
 | Red team (suite 5) | 61 code-layer attacks on every push plus 11 against the real models, all stopped; the first run let 14 through |
-| Regressions (suite 6) | All 27 real failures in `what-broke.md` have a named guard |
+| Regressions (suite 6) | All 28 real failures in `what-broke.md` have a named guard |
 | Tone judge | 15 of 20 agreement with my labels, bar 18: not trusted, so switched off |
 | Tests | 491, on every push |
 
