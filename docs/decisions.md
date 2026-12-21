@@ -370,7 +370,8 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 - **Why:** code checks facts, prices and safety; it cannot tell warm from pushy. Haiku 5.5 grades tone against a short rubric (warm, plain, specific, short, not pushy, one easy next step). Before it counts, it must agree with a person's labels on 20 drafts: 12 real Sonnet drafts and 8 written with tone problems that pass the code checks, shuffled and shown without their origin on `/inbox/tone`. Bar: 18 of 20, all labelled. Until then tone stays with the people approving drafts.
 - **Trade-off:** 20 labels is a small set; it shows the judge is not wildly off, not that it is perfect. More labels come from real rep edits and rejections.
 - **Rejected:** trusting a model judge without calibration (we would not know what it rewards); Sonnet as the judge before trying Haiku (ten times the cost; only worth it if Haiku fails the bar).
-- **Say it:** "I don't trust an AI judge until it agrees with a person. It had to match my labels on 18 of 20 drafts before it was allowed to grade anything."
+- **Result:** 15 of 20 on 2026-12-21, so not trusted; every disagreement was the judge being stricter (hype, guilt, slang). Tone stays with people until a second labeller settles the standard.
+- **Say it:** "I don't trust an AI judge until it agrees with a person. Mine agreed on 15 of 20, below the 18 I'd set, so it's switched off. The interesting part: every disagreement was the judge being stricter than me."
 
 ## D-062 · Model evals run in CI only when what the models see changes
 - **Why:** suites 2 to 5 call real models, so they run on pull requests that touch prompts, reply or conversation code, config or eval cases, and on demand. About $0.15 a run, 20-minute limit, one run per branch at a time. Without the `ANTHROPIC_API_KEY` secret the job says so and passes.

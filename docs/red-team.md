@@ -37,6 +37,8 @@ All of these are in `docs/what-broke.md`, and each has a permanent test (suite 6
 
 Code can check facts and prices, but not whether an email reads like a helpful person. So a model (Haiku 5.5) grades tone: warm, plain, specific, short, not pushy. It is not trusted until it agrees with a person on at least 18 of 20 drafts (12 real Sonnet drafts and 8 written with tone problems, shuffled; labelled on `/inbox/tone`). Until then, tone stays with the people approving drafts.
 
+**Result (2026-12-21): not trusted.** The judge agreed with the person's labels on 15 of 20 (bar 18). All five disagreements were hand-written drafts the person rated good and the judge rated bad: hype, guilt, condescension, slang and an interrogating list of questions. The judge is stricter than the person labelling. That is exactly what calibration is for: it stays switched off, and tone stays with the people approving drafts. Next step, if wanted: a second labeller from sales, then decide whose standard the judge should match. Tuning the rubric until it agrees would only teach it to copy one set of labels.
+
 ## Honest limits
 
 - A determined attacker who runs JavaScript and waits can get 5 form submissions an hour through; the daily total and approval mode bound the damage. A CAPTCHA is the next step if spam appears.
