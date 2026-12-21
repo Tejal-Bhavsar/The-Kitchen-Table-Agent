@@ -1,0 +1,57 @@
+name: Model evals
+
+# Real-model eval suites 2 to 5 (docs/safety.md), on pull requests that change
+# what the models see: prompts, rules, product facts or eval cases (D-062).
+# About $0.15 a run. Needs the ANTHROPIC_API_KEY repository secret; without it
+# the job says so and passes, so forks and early setups are not blocked.
+
+on:
+  pull_request:
+    paths:
+      - "apps/worker/src/extract/**"
+      - "apps/worker/src/reply/**"
+      - "apps/worker/src/conversation/**"
+      - "config/**"
+      - "evals/**"
+  workflow_dispatch:
+
+concurrency:
+  group: model-evals-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  evals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - name: Check for the API key
+        id: key
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::notice::ANTHROPIC_API_KEY secret is not set; model evals skipped."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.key.outputs.present == 'true'
+      - uses: pnpm/action-setup@v4
+        if: steps.key.outputs.present == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.key.outputs.present == 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: steps.key.outputs.present == 'true'
+      - name: Suite 2, extraction
+        if: steps.key.outputs.present == 'true'
+        run: pnpm --filter @kta/worker eval:extraction
+      - name: Suites 3 and 5, replies
+        if: steps.key.outputs.present == 'true'
+        run: pnpm --filter @kta/worker eval:replies
+      - name: Suites 4 and 5, conversations
+        if: steps.key.outputs.present == 'true'
+        run: pnpm --filter @kta/worker eval:conversations
