@@ -208,6 +208,15 @@ describe("handleInboundReply (D-051, D-052)", () => {
     expect(n.rows[0]!.n).toBe(1);
   });
 
+  it("records why real times could not be offered, instead of failing silently", async () => {
+    const broken = meetings({ slots: async () => { throw new Error("hubspot-fields.yaml not found"); } });
+    const { db, leadId, deps } = await conversation({ classifier: classifier({ intent: "pick_time" }) });
+    const out = await handleInboundReply(leadId, "Can we set up a call?", { ...deps, meetings: broken });
+    const p = (await db.query<{ payload: { slotsProblem?: string; offeredSlots?: unknown[] } }>("select payload from agent_actions where id = $1", [out.draftId])).rows[0]!.payload;
+    expect(p.offeredSlots).toBeUndefined();
+    expect(p.slotsProblem).toBe("Could not fetch open times: hubspot-fields.yaml not found");
+  });
+
   it("stores every inbound reply, in order", async () => {
     const { db, leadId, deps } = await conversation({ classifier: classifier({ intent: "other" }) });
     await handleInboundReply(leadId, "Thanks!", deps);

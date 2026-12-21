@@ -8,10 +8,12 @@ const config: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite"],
   poweredByHeader: false,
   // Trace from the repository root, and ship the config files and migrations
-  // the API routes read at run time (D-037).
+  // the routes read at run time (D-037).
   outputFileTracingRoot: path.join(import.meta.dirname, "..", ".."),
+  // Every route, not only /api: the inbox builds the MCP server too, and without
+  // hubspot-fields.yaml it failed silently (what-broke 2026-12-21).
   outputFileTracingIncludes: {
-    "/api/**": ["../../config/**/*.yaml", "../../db/migrations/*.sql"],
+    "/**": ["../../config/**/*.yaml", "../../db/migrations/*.sql"],
   },
   // Do not write AGENTS.md files into the repository on every dev start.
   agentRules: false,

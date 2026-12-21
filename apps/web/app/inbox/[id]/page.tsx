@@ -64,6 +64,7 @@ export default async function DraftPage({ params, searchParams }: { params: Prom
           <p className="label">The email goes to the demo inbox, never to {p.contactEmail}. {MEETING_TOKEN} becomes the meeting-time line. The footer below is added automatically. Your edits are checked again and kept as eval data.</p>
           <label>Body<textarea name="body" defaultValue={body} /></label>
           {times ? <><div className="label">{MEETING_TOKEN} becomes:</div><pre>{times}</pre></> : null}
+          {!times && body.includes(MEETING_TOKEN) ? <p className="note problems">No real times on this draft{p.slotsProblem ? `: ${p.slotsProblem}` : " (booking is off)"}. Sent as is, {MEETING_TOKEN} becomes a line asking them to name a day and time.</p> : null}
           {p.booking ? <p className="note">Approving this books {formatSlot(p.booking.startMillisUtc, p.timezone ?? "America/New_York")} on the rep&apos;s HubSpot calendar first. If the time has gone, nothing is sent.</p> : null}
           <pre>{FOOTER}</pre>
           <p><button type="submit" disabled={!send}>{retry ? "Retry send" : "Approve and send"}</button>{!send ? <span className="label"> Sending is not set up yet.</span> : null}</p>

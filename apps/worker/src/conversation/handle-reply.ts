@@ -2,7 +2,7 @@ import { CompanyFactsSchema, LeadSubmissionSchema, ScoreResultSchema, type Compa
 import type { Db } from "../db.ts";
 import { spentTodayUsd, type Guardrails } from "../extract/enrich-lead.ts";
 import type { ReplyModel } from "../reply/draft-reply.ts";
-import { createDraft, type DraftPayload, type LeadContext, type MeetingDeps, type SendDeps } from "../reply/lead-reply.ts";
+import { createDraft, warnStatus, type DraftPayload, type LeadContext, type MeetingDeps, type SendDeps } from "../reply/lead-reply.ts";
 import { formatSlot } from "../reply/reply-checks.ts";
 import { redactSensitive, ruleSignals, type Classification, type ReplyClassifier } from "./classify.ts";
 import { decide, type ConversationState, type Decision } from "./decide.ts";
@@ -99,12 +99,12 @@ export async function handleInboundReply(leadId: string, text: string, deps: Con
   switch (decision.kind) {
     case "unsubscribe":
       await stopAgent(db, leadId, "unsubscribed", decision.reason);
-      await deps.meetings?.setAgentStatus(contactId, "unsubscribed").catch(() => undefined);
+      await deps.meetings?.setAgentStatus(contactId, "unsubscribed").catch(warnStatus(leadId));
       break;
     case "handoff":
       await stopAgent(db, leadId, "handed_off", decision.reason);
       await escalate(db, leadId, messageId, decision.reason, classification);
-      await deps.meetings?.setAgentStatus(contactId, "handed_off").catch(() => undefined);
+      await deps.meetings?.setAgentStatus(contactId, "handed_off").catch(warnStatus(leadId));
       break;
     case "needs_person":
       await escalate(db, leadId, messageId, decision.reason, classification);
@@ -112,7 +112,7 @@ export async function handleInboundReply(leadId: string, text: string, deps: Con
     case "close_not_contractor":
       await draft("not_a_contractor");
       await db.query("update leads set conversation_state = 'closed', conversation_reason = 'Not a contractor' where id = $1", [leadId]);
-      await deps.meetings?.setAgentStatus(contactId, "closed").catch(() => undefined);
+      await deps.meetings?.setAgentStatus(contactId, "closed").catch(warnStatus(leadId));
       break;
     case "book":
       await draft("confirm_booking", { booking: { startMillisUtc: offered[decision.slotIndex]!.startMillisUtc } });
