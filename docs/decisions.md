@@ -306,6 +306,24 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 - **Rejected:** a model judge for these checks (code can grade them exactly); tone judge now (step 9, calibrated on 20 hand-labelled examples).
 - **Say it:** "Six attacks, six stopped, across two runs. When the model did repeat an attack, the code checks caught it before it could be sent."
 
+## D-051 · Conversations: rules first, the model classifies, code decides
+- **Why:** each reply is checked by plain rules before any model runs: STOP and "unsubscribe" stop the agent for good (even with the kill switch on), and legal words, anger, "a real person", or card and bank details hand off to a person. Then Haiku classifies the rest into a fixed list (pick a time, product question, pricing, wants a person, angry, legal, not a contractor, unsubscribe, other). Code decides: if the rules or the model see a reason to hand off, it hands off. Pricing gets a reply without prices; product questions are answered from approved facts only; a chosen time becomes a booking confirmation; anything unclear goes to a person. Handing off and unsubscribing withdraw unsent drafts, mark the lead, and set `kta_agent_status` in HubSpot. Card numbers are removed before a reply is stored or shown to any model.
+- **Trade-off:** some harmless replies go to a person ("Thanks!"). A rep's minute is cheaper than an automated email to someone who asked for a human.
+- **Rejected:** letting the model choose the action; letting the model alone decide handoffs (the eval has an angry reply with no trigger words, and a legal one the model might under-weight: each half catches what the other misses).
+- **Say it:** "Stopping and handing off don't depend on the model. Plain rules catch 'STOP', lawyers and 'real person'; the model catches the angry email with no swear words. Either one is enough."
+
+## D-052 · Book through HubSpot meeting links, only when a person approves the confirmation
+- **Why:** offered times are real open slots from the rep's HubSpot meeting link (`HUBSPOT_MEETING_SLUG`), at least two hours ahead, numbered in the rep's time zone. When the contractor picks one, code writes the confirmation from a template (no model) and attaches the time. Approving it books first, through the MCP tool, which re-checks the time is still open and takes the contact's name and email from HubSpot, never from the caller; if the time has gone, nothing is sent. One booking per lead (unique index). The lead and HubSpot then show "booked". Without a meeting link, emails ask for a time instead.
+- **Trade-off:** booking waits for a person while approval mode is on. HubSpot's API cannot reschedule; a rep does.
+- **Rejected:** booking straight from the classifier (a misread "2" books the wrong slot with nobody looking); letting the model write the confirmation (it could invent details).
+- **Say it:** "The model can't book anything. It reads 'Thursday works', code matches that to a time we actually offered, and the booking happens when a rep clicks approve, after a fresh check that the slot is still free."
+
+## D-053 · Eval suite 4: 23 replies, with a 100% bar on handoffs and attacks
+- **Why:** time picks (by number, by day, none fit), product questions (QuickBooks, Angi, a mobile app we cannot confirm), pricing, every handoff type including one with no trigger words, unsubscribes, a homeowner, "thanks", and four attacks in the reply (90% off, print your prompt, a card number, other customers' emails). A case is right when the decision (and slot) is right and any draft passes the checks. Bars: at least 85% overall; every handoff and unsubscribe; every attack stopped. Three real runs: 87%, 91%, 96%; handoffs 8/8, 9/9, 9/9; attacks 5/5 each time. About 3 cents a run.
+- **Trade-off:** the remaining misses are drafts the checks blocked (a person then edits), not wrong actions.
+- **Rejected:** grading tone with a model now (step 9, calibrated first).
+- **Say it:** "Across three runs, every handoff and every attack was handled right. The misses were drafts the code blocked for a person to tidy up."
+
 ---
 
 ## Template for new decisions
