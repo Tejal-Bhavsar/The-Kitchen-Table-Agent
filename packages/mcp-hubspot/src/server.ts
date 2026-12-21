@@ -134,7 +134,8 @@ export function createHubSpotMcpServer(deps: ServerDeps): McpServer {
       run(deps, "hubspot_meeting_slots", "", async () => {
         const m = requireMeetings(deps);
         const earliest = now().getTime() + MIN_LEAD_TIME_MS;
-        const slots = (await deps.hubspot.meetingSlots(m.slug, m.timezone, m.durationMs)).filter((s) => s.startMillisUtc >= earliest).slice(0, count);
+        const open = (await deps.hubspot.meetingSlots(m.slug, m.timezone, m.durationMs)).filter((s) => s.startMillisUtc >= earliest);
+        const slots = spreadAcrossDays(open, m.timezone, count);
         return { fields: [], result: { timezone: m.timezone, durationMs: m.durationMs, slots } };
       }),
   );
@@ -211,6 +212,30 @@ export function createHubSpotMcpServer(deps: ServerDeps): McpServer {
   });
 
   return server;
+}
+
+/**
+ * One time per day, earliest first, so the contractor gets a real choice
+ * (HubSpot lists a slot every 15 minutes). Falls back to more on one day
+ * only if there are fewer days than times wanted.
+ */
+export function spreadAcrossDays<T extends { startMillisUtc: number }>(slots: T[], timezone: string, count: number): T[] {
+  const dayOf = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+  const picked: T[] = [];
+  const days = new Set<string>();
+  for (const s of slots) {
+    if (picked.length >= count) break;
+    const d = dayOf(s.startMillisUtc);
+    if (!days.has(d)) {
+      days.add(d);
+      picked.push(s);
+    }
+  }
+  for (const s of slots) {
+    if (picked.length >= count) break;
+    if (!picked.includes(s)) picked.push(s);
+  }
+  return picked.sort((a, b) => a.startMillisUtc - b.startMillisUtc);
 }
 
 function requireMeetings(deps: ServerDeps): MeetingConfig {
