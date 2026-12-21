@@ -96,6 +96,15 @@ describe("checkDraft (D-047)", () => {
     expect(checkDraft(noQuestion, ctx({ action: "share_and_ask" })).problems).toContain("No clear next step (no question)");
     expect(checkDraft({ ...good, questionsAsked: ["a", "b", "c"] }, ctx()).problems).toContain("Asks more than two questions");
   });
+
+  it("lets 'production' be an ordinary word, but still needs a citation for production management (what-broke 2026-12-21)", () => {
+    // The live demo dry run: a good draft was blocked for "from lead to estimate to production".
+    const plain = { ...good, body: good.body.replace("takes a lot of evenings.", "takes a lot of evenings, from lead to estimate to production.").replace("leads, estimates and scheduling", "leads and estimates"), factIdsUsed: ["platform", "estimates_on_site"] };
+    expect(checkDraft(plain, ctx()).problems).toEqual([]);
+    // Covered only by a cited fact: the platform fact's own wording names production management, so cite estimates only.
+    const claim = { ...plain, body: plain.body.replace("brings leads and estimates into one place, and estimates", "handles production management, and estimates"), factIdsUsed: ["estimates_on_site"] };
+    expect(checkDraft(claim, ctx()).problems).toContain('Mentions "production management" without citing an approved fact for it');
+  });
 });
 
 describe("finalBody", () => {
