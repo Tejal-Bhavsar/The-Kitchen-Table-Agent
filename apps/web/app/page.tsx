@@ -9,6 +9,7 @@ export default function Home() {
       <ul>
         <li><a href="/calculator">Job profit calculator</a>: a contractor&apos;s entry point</li>
         <li><a href="/inbox">Approval inbox</a>: a person approves every email (password)</li>
+        <li><a href="/dashboard">Dashboard</a>: speed, leads, safety and cost, live</li>
       </ul>
     </main>
   );
