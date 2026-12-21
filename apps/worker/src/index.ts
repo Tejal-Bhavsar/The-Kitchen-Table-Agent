@@ -23,3 +23,8 @@ export * from "./reply/draft-reply.ts";
 export * from "./reply/email-sender.ts";
 export * from "./reply/lead-reply.ts";
 export * from "./reply/eval-replies.ts";
+export * from "./conversation/classify.ts";
+export * from "./conversation/decide.ts";
+export * from "./conversation/handle-reply.ts";
+export * from "./conversation/mcp-meetings.ts";
+export * from "./conversation/eval-conversations.ts";
