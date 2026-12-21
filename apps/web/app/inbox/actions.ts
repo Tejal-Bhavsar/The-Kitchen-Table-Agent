@@ -79,7 +79,7 @@ export async function contractorReplied(formData: FormData) {
   try {
     const out = await handleInboundReply(leadId, text, conversationDeps());
     const why = "reason" in out.decision ? ` (${out.decision.reason})` : "";
-    message = `${DECISION_TEXT[out.decision.kind] ?? out.decision.kind}${why}`;
+    message = out.duplicate ? "This reply was already processed a moment ago; nothing new was done." : `${DECISION_TEXT[out.decision.kind] ?? out.decision.kind}${why}`;
     if (out.draftId) next = `/inbox/${out.draftId}`;
   } catch (err) {
     message = `Not processed: ${(err as Error).message.slice(0, 200)}`;
