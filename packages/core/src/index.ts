@@ -7,3 +7,4 @@ export * from "./config/scoring-config.ts";
 export * from "./scoring/score-lead.ts";
 export * from "./calculator/calculator-config.ts";
 export * from "./calculator/calculate-profit.ts";
+export * from "./config/product-facts.ts";

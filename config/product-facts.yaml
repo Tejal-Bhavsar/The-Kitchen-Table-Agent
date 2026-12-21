@@ -1,0 +1,118 @@
+# Approved product facts (D-019, D-046)
+#
+# The ONLY things the agent may say about Builder Prime's product. Each fact
+# is a plain claim with the exact quote and page it comes from, all read on
+# builderprime.com on 2026-12-20. No prices, discounts, guarantees, trials or
+# customer statistics, ever.
+#
+# Who edits this: Marketing with Revenue Operations. Change it: add a fact with
+# its quote and URL, bump `version`, open a pull request, let the evals run.
+#
+# `mentions`: words in a draft that need this fact. If a draft names one of
+# them (for example "QuickBooks"), it must cite a fact that lists it, or the
+# claims check blocks the draft.
+
+version: "2026-12-20.1"
+
+facts:
+  - id: platform
+    claim: "Builder Prime is software built for home improvement companies that brings CRM, text messaging, marketing automation, estimating, production management, payments and reporting into one place."
+    quote: "Builder Prime is a platform built specifically for home improvement companies"
+    url: https://www.builderprime.com/
+    mentions: [crm, "text messaging", texting, "marketing automation", "all-in-one", "one place"]
+
+  - id: trades
+    claim: "Builder Prime serves 18 home improvement trades, including roofing, siding, windows and doors, concrete coatings, fencing, flooring, painting, one day bath and remodeling."
+    quote: "CRM for 18 Home Improvement Trades"
+    url: https://www.builderprime.com/industries
+    mentions: ["18 trades", "home improvement trades"]
+
+  - id: lead_follow_up
+    claim: "It tracks leads and automates follow-ups."
+    quote: "Automated lead tracking, communication, and follow-ups"
+    url: https://www.builderprime.com/features
+    mentions: [follow-up, follow-ups, "lead tracking", automates, automated]
+
+  - id: sms_dashboard
+    claim: "Text conversations are managed from a single dashboard."
+    quote: "Manage all responses and conversations from a single powerful dashboard."
+    url: https://www.builderprime.com/features
+    mentions: [texting, "text messages", sms, dashboard]
+
+  - id: estimates_on_site
+    claim: "Estimates can be built on site and signed with digital signatures."
+    quote: "right on site, with digital signatures"
+    url: https://www.builderprime.com/features
+    mentions: [estimate, estimates, estimating, "digital signature", "digital signatures", e-sign, signature]
+
+  - id: job_costing
+    claim: "Job costing is worked out automatically while the estimate is being built."
+    quote: "Job costs are automatically calculated at the time the estimate is being created"
+    url: https://www.builderprime.com/features
+    mentions: ["job costing"]
+
+  - id: production
+    claim: "Production management includes a GPS-based time clock, work orders, subcontractor management and production scheduling."
+    quote: "With GPS-based time clock, work orders, subcontractor management, production scheduling, and more"
+    url: https://www.builderprime.com/features
+    mentions: [production, gps, "time clock", "work orders", subcontractor, subcontractors, scheduling]
+
+  - id: payments
+    claim: "It supports electronic invoicing and in-app payments by credit card and ACH."
+    quote: "electronic invoicing and in-app payments using credit cards and ACH"
+    url: https://www.builderprime.com/features
+    mentions: [invoice, invoices, invoicing, payment, payments, ach]
+
+  - id: reporting
+    claim: "Key business metrics are tracked automatically, with no manual input."
+    quote: "Our system tracks all your key metrics automatically, with no manual input needed."
+    url: https://www.builderprime.com/
+    mentions: [report, reports, reporting, metrics]
+
+  - id: open_integrations
+    claim: "Other apps can connect through Zapier, an open API and webhooks."
+    quote: "you can use Zapier, OpenAPI, and webhooks to connect any client or project data to Builder Prime."
+    url: https://www.builderprime.com/integrations
+    mentions: [zapier, api, webhooks]
+
+  - id: quickbooks
+    claim: "It connects to QuickBooks Online, QuickBooks Desktop and Intuit Enterprise Suite, and exports customers, estimates, invoices and payments to QuickBooks."
+    quote: "export customers, estimates, invoices, and payments from Builder Prime to QuickBooks"
+    url: https://www.builderprime.com/integrations/quickbooks
+    mentions: [quickbooks, intuit]
+
+  - id: companycam
+    claim: "It links CompanyCam photos and projects to the matching jobs, and can send customers a link to a project's photos by email or text."
+    quote: "Builder Prime automatically links your CompanyCam photos and projects to the corresponding jobs"
+    url: https://www.builderprime.com/integrations/companycam
+    mentions: [companycam, photos]
+
+  - id: angi_homeadvisor
+    claim: "Leads from Angi and HomeAdvisor are imported into Builder Prime automatically."
+    quote: "by automatically importing leads from Angi directly into the platform"
+    url: https://www.builderprime.com/integrations/angi
+    mentions: [angi, homeadvisor, "bought leads", "lead sources"]
+
+  - id: hover
+    claim: "Hover 3D models and property measurements can be imported into the CRM."
+    quote: "allows you to import detailed 3D models and measurements of properties directly into your CRM"
+    url: https://www.builderprime.com/integrations/hover
+    mentions: [hover, "3d", measurements]
+
+  - id: eagleview
+    claim: "EagleView aerial measurement reports can be imported, and measurement requests sent from a Builder Prime project."
+    quote: "allows you to import accurate aerial measurement reports directly into the platform"
+    url: https://www.builderprime.com/integrations/eagleview
+    mentions: [eagleview, aerial]
+
+  - id: financing
+    claim: "Contractors can offer customer financing through GreenSky or send a Wisetack financing application from Builder Prime."
+    quote: "gives the option to offer financing to customers directly from the platform"
+    url: https://www.builderprime.com/integrations/greensky
+    mentions: [greensky, wisetack, financing]
+
+  - id: bolt_insights
+    claim: "Bolt Insights is AI-powered business intelligence: ask questions about the business in plain English and get answers, or get reports sent daily, weekly or monthly."
+    quote: "Ask questions about your business in plain English and get instant answers."
+    url: https://www.builderprime.com/bolt-insights
+    mentions: [bolt, "bolt insights", ai, "artificial intelligence", "business intelligence"]
