@@ -198,6 +198,22 @@ export async function approveAndSend(
   }
 }
 
+/**
+ * What happened to a draft's email: not tried, sent, or failed. The inbox
+ * needs this because a draft is marked approved before the send is tried, so
+ * an approved draft whose send failed must still offer a retry (what-broke 2026-12-20).
+ */
+export async function sendStatusOf(db: Db, draftId: string): Promise<{ state: "not_sent" | "sent" | "failed"; error: string | null }> {
+  const { rows } = await db.query<{ status: string; error: string | null }>(
+    "select status, error from agent_actions where kind = 'send_email' and payload->>'draftId' = $1",
+    [draftId],
+  );
+  const r = rows[0];
+  if (!r) return { state: "not_sent", error: null };
+  if (r.status === "done") return { state: "sent", error: null };
+  return { state: "failed", error: r.error };
+}
+
 export async function rejectDraft(db: Db, draftId: string, by: string, reason: string): Promise<void> {
   const draft = await loadDraft(db, draftId);
   if (draft.status === "approved") throw new ApprovalError("Already approved");
