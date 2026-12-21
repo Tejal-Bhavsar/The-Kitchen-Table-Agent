@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { ProductFacts, ScoreResult } from "@kta/core";
 import type { Db } from "../db.ts";
 import { spentTodayUsd, type Guardrails, type LeadFacts } from "../extract/enrich-lead.ts";
@@ -181,8 +182,12 @@ export async function approveAndSend(
   );
 
   const text = finalBody(body);
+  const fullSubject = `[Demo for ${p.contactEmail}] ${subject}`;
+  // Resend rejects a reused key with a different body (409), so the key covers the content too.
+  // One send per draft is still guaranteed by the unique index above.
+  const idempotencyKey = `draft/${draftId}/${createHash("sha256").update(`${fullSubject}\n${text}`).digest("hex").slice(0, 16)}`;
   try {
-    const sent = await deps.sender.send({ to: deps.demoInbox, subject: `[Demo for ${p.contactEmail}] ${subject}`, text, idempotencyKey: draftId });
+    const sent = await deps.sender.send({ to: deps.demoInbox, subject: fullSubject, text, idempotencyKey });
     await db.query("update agent_actions set status = 'done', payload = payload || $2::jsonb, error = null where id = $1", [sendId, JSON.stringify({ providerId: sent.id })]);
     await db.query("insert into messages (lead_id, direction, channel, body, action_id) values ($1, 'outbound', 'email', $2, $3)", [draft.lead_id, `${subject}\n\n${text}`, sendId]);
     await db.query("update leads set first_response_at = coalesce(first_response_at, now()) where id = $1", [draft.lead_id]);

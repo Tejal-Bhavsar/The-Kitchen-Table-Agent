@@ -127,7 +127,8 @@ describe("approveAndSend (D-048)", () => {
     expect(e.text).toMatch(/not a Builder Prime product/);
     expect(e.text).toMatch(/Reply STOP/);
     expect(e.text).not.toContain(MEETING_TOKEN);
-    expect(e.idempotencyKey).toBe(draftId);
+    expect(e.idempotencyKey).toMatch(new RegExp(`^draft/${draftId}/[0-9a-f]{16}$`));
+    expect(e.idempotencyKey.length).toBeLessThanOrEqual(256); // Resend's limit
     expect(await statusOf(db, draftId)).toBe("approved");
     const lead1 = (await db.query<{ first_response_at: string | null }>("select first_response_at from leads where id = $1", [leadId])).rows[0]!;
     expect(lead1.first_response_at).not.toBeNull();
@@ -176,7 +177,9 @@ describe("approveAndSend (D-048)", () => {
     const { draftId } = await draftReplyForLead(leadId, lead, scoreA, deps);
     await expect(approveAndSend(draftId, sendDeps(deps, fakeSender(true)), { by: "r" })).rejects.toThrow(/provider down/);
     const ok = fakeSender();
-    expect((await approveAndSend(draftId, sendDeps(deps, ok), { by: "r" })).status).toBe("sent");
+    // The rep edits before retrying: a new body gets a new key, so the provider does not refuse it.
+    const edited = { subject: goodDraft.subject, body: goodDraft.body.replace("Thanks for using", "Thank you for using") };
+    expect((await approveAndSend(draftId, sendDeps(deps, ok), { by: "r", edit: edited })).status).toBe("sent");
     expect((await db.query<{ n: number }>("select count(*)::int n from agent_actions where kind = 'send_email'")).rows[0]!.n).toBe(1);
   });
 
