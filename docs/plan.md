@@ -23,7 +23,7 @@ Four phases, built inside out: the brain first (no outside services), then the p
 | 8 ✅ | Profit calculator | A real form fill goes end to end | Consent checkbox, form spam protection, input limits | 1.5 |
 | 9 ✅ | Red team and hardening | Full red-team suite at 100%; cost and kill-switch tests pass | Attack our own system, fix what breaks, write it up | 1 |
 | 10 ✅ | Dashboard | Real numbers from test runs | Shows eval pass rates, blocked messages, cost | 1 |
-| 11 | Demo package | 3-minute live demo, README, video, signal-engine slide | Live "try to trick the agent" moment | 1.5 |
+| 11 ✅ | Demo package | 3-minute live demo, README, video, signal-engine slide | Live "try to trick the agent" moment | 1.5 |
 
 About 15 working days. If time runs short, the minimum strong demo is steps 3 to 7 plus a short red-team run.
 

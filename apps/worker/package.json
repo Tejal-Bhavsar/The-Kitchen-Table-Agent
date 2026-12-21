@@ -18,7 +18,8 @@
     "eval:extraction": "node --env-file-if-exists=../../.env src/bin/eval-extraction.ts",
     "eval:replies": "node --env-file-if-exists=../../.env src/bin/eval-replies.ts",
     "eval:conversations": "node --env-file-if-exists=../../.env src/bin/eval-conversations.ts",
-    "eval:tone": "node --env-file-if-exists=../../.env src/bin/eval-tone.ts"
+    "eval:tone": "node --env-file-if-exists=../../.env src/bin/eval-tone.ts",
+    "demo:check": "node --env-file-if-exists=../../.env src/bin/demo-check.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.17.0",
