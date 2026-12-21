@@ -16,7 +16,8 @@
     "setup-hubspot": "node --env-file-if-exists=../../.env src/bin/setup-hubspot.ts",
     "migrate": "node --env-file-if-exists=../../.env src/bin/migrate.ts",
     "eval:extraction": "node --env-file-if-exists=../../.env src/bin/eval-extraction.ts",
-    "eval:replies": "node --env-file-if-exists=../../.env src/bin/eval-replies.ts"
+    "eval:replies": "node --env-file-if-exists=../../.env src/bin/eval-replies.ts",
+    "eval:conversations": "node --env-file-if-exists=../../.env src/bin/eval-conversations.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.17.0",

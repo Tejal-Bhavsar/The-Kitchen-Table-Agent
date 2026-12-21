@@ -36,8 +36,18 @@ export interface CallLog {
   record(call: ToolCallRecord): Promise<void>;
 }
 
+export interface MeetingConfig {
+  /** The rep's HubSpot meeting link slug. Set by the operator, never by a caller. */
+  slug: string;
+  /** IANA time zone the times are offered in, e.g. America/New_York. */
+  timezone: string;
+  durationMs: number;
+}
+
 export interface ServerDeps {
   hubspot: HubSpotClient;
+  /** Booking is off until a meeting link is configured. */
+  meetings?: MeetingConfig;
   scoringConfig: ScoringConfig;
   log: CallLog;
   /** AGENT_KILL_SWITCH: when on, every tool refuses (D-010). */
@@ -48,6 +58,14 @@ export interface ServerDeps {
 const ContactId = z.string().regex(/^\d{1,20}$/, "A HubSpot contact id is digits only").describe("HubSpot contact id");
 
 export const GetContactInput = z.object({ contactId: ContactId }).strict();
+
+export const AGENT_STATUSES = ["active", "booked", "handed_off", "unsubscribed", "closed"] as const;
+export const MeetingSlotsInput = z.object({ count: z.number().int().min(1).max(5).default(3) }).strict();
+export const BookMeetingInput = z.object({ contactId: ContactId, startMillisUtc: z.number().int().positive() }).strict();
+export const SetAgentStatusInput = z.object({ contactId: ContactId, status: z.enum(AGENT_STATUSES) }).strict();
+
+/** Times offered are at least this far ahead, so nobody is offered a slot that starts in ten minutes. */
+export const MIN_LEAD_TIME_MS = 2 * 60 * 60 * 1000;
 
 export const ScoreAndWriteInput = z
   .object({
@@ -104,6 +122,70 @@ export function createHubSpotMcpServer(deps: ServerDeps): McpServer {
       }),
   );
 
+  server.registerTool(
+    "hubspot_meeting_slots",
+    {
+      title: "Open meeting times",
+      description: "The next open times on the configured rep's HubSpot meeting link, at least two hours ahead.",
+      inputSchema: MeetingSlotsInput,
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    async ({ count }) =>
+      run(deps, "hubspot_meeting_slots", "", async () => {
+        const m = requireMeetings(deps);
+        const earliest = now().getTime() + MIN_LEAD_TIME_MS;
+        const slots = (await deps.hubspot.meetingSlots(m.slug, m.timezone, m.durationMs)).filter((s) => s.startMillisUtc >= earliest).slice(0, count);
+        return { fields: [], result: { timezone: m.timezone, durationMs: m.durationMs, slots } };
+      }),
+  );
+
+  server.registerTool(
+    "hubspot_book_meeting",
+    {
+      title: "Book a meeting for a contact",
+      description:
+        "Book an open time on the configured rep's meeting link for this contact. Name and email come from the contact in HubSpot, never from the caller. Fails if the time is no longer open.",
+      inputSchema: BookMeetingInput,
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+    },
+    async ({ contactId, startMillisUtc }) =>
+      run(deps, "hubspot_book_meeting", contactId, async () => {
+        const m = requireMeetings(deps);
+        // Re-check the time is still open: never trust a time someone else picked.
+        const open = await deps.hubspot.meetingSlots(m.slug, m.timezone, m.durationMs);
+        if (!open.some((s) => s.startMillisUtc === startMillisUtc)) throw new HubSpotError("conflict", "That time is no longer open");
+        if (startMillisUtc < now().getTime() + MIN_LEAD_TIME_MS) throw new HubSpotError("invalid", "That time is too soon");
+        const c = await deps.hubspot.getContact(contactId);
+        const email = c.properties.email;
+        if (!email) throw new HubSpotError("invalid", "The contact has no email address");
+        const booking = await deps.hubspot.bookMeeting({
+          slug: m.slug,
+          timezone: m.timezone,
+          firstName: c.properties.firstname ?? "",
+          lastName: c.properties.lastname ?? "",
+          email,
+          startMillisUtc,
+          durationMs: m.durationMs,
+        });
+        return { fields: ["email", "firstname", "lastname"], result: { booking } };
+      }),
+  );
+
+  server.registerTool(
+    "hubspot_set_agent_status",
+    {
+      title: "Set the agent's status on a contact",
+      description: "Record in HubSpot where the agent stands with this contact (talking, booked, handed to a person, unsubscribed, closed).",
+      inputSchema: SetAgentStatusInput,
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    async ({ contactId, status }) =>
+      run(deps, "hubspot_set_agent_status", contactId, async () => {
+        await deps.hubspot.updateContact(contactId, { kta_agent_status: status });
+        return { fields: ["kta_agent_status"], result: { status } };
+      }),
+  );
+
   // Calls the SDK rejects before our handlers run (unknown tool, extra or invalid
   // arguments) are logged here, so every call leaves a row (D-036). Calls that
   // reach a handler are logged by run() below, so nothing is counted twice.
@@ -131,6 +213,11 @@ export function createHubSpotMcpServer(deps: ServerDeps): McpServer {
   return server;
 }
 
+function requireMeetings(deps: ServerDeps): MeetingConfig {
+  if (!deps.meetings) throw new HubSpotError("invalid", "Booking is not set up: no meeting link configured");
+  return deps.meetings;
+}
+
 type ToolResult = {
   content: Array<{ type: "text"; text: string }>;
   structuredContent?: Record<string, unknown>;
@@ -141,12 +228,13 @@ type ToolResult = {
 async function run(
   deps: ServerDeps,
   tool: string,
+  /** Empty for tools that are not about one contact. */
   contactId: string,
   body: () => Promise<{ fields: string[]; result: Record<string, unknown> }>,
 ): Promise<ToolResult> {
   const started = performance.now();
   const finish = async (outcome: ToolCallRecord["outcome"], fields: string[], error: string | null) => {
-    await deps.log.record({ tool, contactId, outcome, fields, error, durationMs: Math.round(performance.now() - started) });
+    await deps.log.record({ tool, contactId: contactId || null, outcome, fields, error, durationMs: Math.round(performance.now() - started) });
   };
 
   if (deps.killSwitchOn()) {

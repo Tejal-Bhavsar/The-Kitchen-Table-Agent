@@ -16,10 +16,13 @@ export function buildHubSpotServer(opts: { db: Db; repoRoot: string; env?: NodeJ
   if (!token) throw new Error("HUBSPOT_SERVICE_KEY is not set");
   const fields = parseFieldConfig(readFileSync(path.join(opts.repoRoot, "config/hubspot-fields.yaml"), "utf8"));
   const scoringConfig = parseScoringConfig(readFileSync(path.join(opts.repoRoot, "config/scoring.yaml"), "utf8"));
+  // Booking stays off until a meeting link is configured (D-052).
+  const slug = env.HUBSPOT_MEETING_SLUG?.trim();
   return createHubSpotMcpServer({
     hubspot: new HubSpotClient({ token, fields }),
     scoringConfig,
     log: dbCallLog(opts.db),
     killSwitchOn: () => env.AGENT_KILL_SWITCH === "on",
+    ...(slug ? { meetings: { slug, timezone: env.MEETING_TIMEZONE?.trim() || "America/New_York", durationMs: 30 * 60 * 1000 } } : {}),
   });
 }

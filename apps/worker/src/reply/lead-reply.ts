@@ -1,18 +1,31 @@
 import { createHash } from "node:crypto";
-import type { ProductFacts, ScoreResult } from "@kta/core";
+import type { CompanyFacts, LeadSubmission, ProductFacts, ScoreResult } from "@kta/core";
 import type { Db } from "../db.ts";
 import { spentTodayUsd, type Guardrails, type LeadFacts } from "../extract/enrich-lead.ts";
 import { REPLY_PROMPT_VERSION, actionFor, buildReplyMessage, type ReplyModel } from "./draft-reply.ts";
 import type { EmailSender } from "./email-sender.ts";
-import { checkDraft, finalBody, type CheckResult, type Draft, type ReplyAction } from "./reply-checks.ts";
+import {
+  OFFERS_MEETING,
+  checkDraft,
+  finalBody,
+  formatSlot,
+  meetingTimesText,
+  type CheckResult,
+  type Draft,
+  type OfferedSlot,
+  type ReplyAction,
+} from "./reply-checks.ts";
 
-/** Most emails to one lead in 24 hours (D-019). */
-export const MAX_EMAILS_PER_DAY = 2;
+/** Most emails to one lead in 24 hours (D-019). A short conversation fits; a loop does not. */
+export const MAX_EMAILS_PER_DAY = 4;
 
 export interface DraftPayload extends Draft {
   action: ReplyAction;
   checks: CheckResult;
   promptVersion: string;
+  /** "first" for the opening reply; "reply" for one within a conversation (step 7b). */
+  turn?: "first" | "reply";
+  hubspotContactId?: string;
   firstName: string;
   company: string;
   /** The contact's address. Shown in the inbox; in the demo, never actually emailed. */
@@ -23,7 +36,21 @@ export interface DraftPayload extends Draft {
   reasons: string[];
   unknownFacts: string[];
   leadToolName?: string;
+  /** Real open times put into the email, numbered in this order (D-052). */
+  offeredSlots?: OfferedSlot[];
+  timezone?: string;
+  /** A confirmation carries the time to book; booking happens when it is approved. */
+  booking?: { startMillisUtc: number };
+  /** The inbound message this draft answers. */
+  inReplyTo?: string;
   edits?: { originalSubject: string; originalBody: string; subject: string; body: string; by: string };
+}
+
+/** HubSpot meeting and status calls, through the MCP server (D-008, D-052). */
+export interface MeetingDeps {
+  slots: (count: number) => Promise<{ timezone: string; slots: OfferedSlot[] }>;
+  book: (contactId: string, startMillisUtc: number) => Promise<{ start: string; isOffline: boolean; calendarEventId: string }>;
+  setAgentStatus: (contactId: string, status: "active" | "booked" | "handed_off" | "unsubscribed" | "closed") => Promise<void>;
 }
 
 export interface ReplyDeps {
@@ -35,6 +62,8 @@ export interface ReplyDeps {
   approvalMode: () => "on" | "off";
   /** Present only when sending is configured; drafts are still made without it. */
   send?: SendDeps;
+  /** Present only when a meeting link is configured; otherwise emails ask for a time instead. */
+  meetings?: MeetingDeps;
 }
 
 export interface SendDeps {
@@ -43,22 +72,44 @@ export interface SendDeps {
   demoInbox: string | undefined;
 }
 
+export interface LeadContext {
+  submission: LeadSubmission;
+  facts: CompanyFacts;
+  score: ScoreResult;
+}
+
 /** Write the first reply for a lead and park it for approval. Once per lead. */
 export async function draftReplyForLead(leadId: string, lead: LeadFacts, score: ScoreResult, deps: ReplyDeps): Promise<{ draftId: string; status: string; reused: boolean }> {
-  const { db } = deps;
-  const prior = await db.query<{ id: string; status: string }>(
+  const prior = await deps.db.query<{ id: string; status: string }>(
     "select id, status from agent_actions where lead_id = $1 and kind = 'draft_reply' order by created_at limit 1",
     [leadId],
   );
   if (prior.rows[0]) return { draftId: prior.rows[0].id, status: prior.rows[0].status, reused: true };
+  const r = await createDraft(leadId, { submission: lead.submission, facts: lead.facts, score }, { action: actionFor(score), turn: "first" }, deps);
+  return { ...r, reused: false };
+}
 
-  const s = lead.submission;
-  const action = actionFor(score);
-  const tool = lead.facts.currentTool;
+/**
+ * Make one draft: from the model, or from a code template for confirmations.
+ * Offers real times when a meeting link is set up. Checks it, stores it,
+ * and sends it at once only when approval mode is off and it is clean.
+ */
+export async function createDraft(
+  leadId: string,
+  ctx: LeadContext,
+  opts: { action: ReplyAction; turn: "first" | "reply"; contactReply?: string; inReplyTo?: string; booking?: { startMillisUtc: number }; timezone?: string },
+  deps: ReplyDeps,
+): Promise<{ draftId: string; status: string }> {
+  const { db } = deps;
+  const { submission: s, facts, score } = ctx;
+  const action = opts.action;
+  const tool = facts.currentTool;
   const leadToolName = tool.status === "known" ? tool.value.name : undefined;
   const base = {
     action,
+    turn: opts.turn,
     promptVersion: REPLY_PROMPT_VERSION,
+    hubspotContactId: s.hubspotContactId,
     firstName: s.firstName,
     company: s.companyName,
     contactEmail: s.email,
@@ -68,6 +119,8 @@ export async function draftReplyForLead(leadId: string, lead: LeadFacts, score: 
     reasons: score.reasons.map((r) => `${r.score === "disqualify" ? "DISQUALIFIED" : `${r.points >= 0 ? "+" : ""}${r.points} ${r.score}`}: ${r.text}`),
     unknownFacts: score.unknownFacts,
     ...(leadToolName ? { leadToolName } : {}),
+    ...(opts.inReplyTo ? { inReplyTo: opts.inReplyTo } : {}),
+    ...(opts.booking ? { booking: opts.booking } : {}),
   };
 
   const record = async (status: string, payload: DraftPayload, extra: { model?: string; input?: number; output?: number; cost?: number; error?: string } = {}) => {
@@ -80,36 +133,71 @@ export async function draftReplyForLead(leadId: string, lead: LeadFacts, score: 
   };
   const empty = (why: string): DraftPayload => ({ ...base, subject: "", body: "", factIdsUsed: [], questionsAsked: [], checks: { ok: false, problems: [why] } });
 
-  // Guardrails first: no model call when switched off or over budget (D-010).
-  const blockedBy = deps.guardrails.killSwitchOn()
-    ? "AGENT_KILL_SWITCH is on"
-    : (await spentTodayUsd(db)) >= deps.guardrails.dailyBudgetUsd
-      ? "Daily model budget reached"
-      : !deps.model
-        ? "ANTHROPIC_API_KEY is not set"
-        : undefined;
-  if (blockedBy) {
-    const id = await record("blocked_by_guardrail", empty(blockedBy), { error: blockedBy });
-    return { draftId: id, status: "blocked_by_guardrail", reused: false };
+  // Real open times, fetched before drafting so the email offers what is actually free.
+  let slotInfo: { offeredSlots: OfferedSlot[]; timezone: string } | undefined;
+  if (OFFERS_MEETING.has(action) && deps.meetings) {
+    try {
+      const got = await deps.meetings.slots(3);
+      if (got.slots.length) slotInfo = { offeredSlots: got.slots, timezone: got.timezone };
+    } catch {
+      // No times available right now: the email asks for one instead (finalBody's fallback).
+    }
   }
 
-  const answer = await deps.model!.draft(buildReplyMessage({ action, submission: s, facts: lead.facts, score, productFacts: deps.productFacts }));
-  const tokens = { model: answer.model, input: answer.usage.inputTokens + answer.usage.cacheReadTokens + answer.usage.cacheWriteTokens, output: answer.usage.outputTokens, cost: answer.costUsd };
-  if (answer.kind === "declined") {
-    const id = await record("blocked_by_guardrail", empty(answer.reason), { ...tokens, error: answer.reason });
-    return { draftId: id, status: "blocked_by_guardrail", reused: false };
+  let draft: Draft;
+  let tokens: { model?: string; input?: number; output?: number; cost?: number } = {};
+  if (action === "confirm_booking") {
+    if (!opts.booking) throw new Error("A booking confirmation needs a time");
+    draft = confirmationDraft(s.firstName, opts.booking.startMillisUtc, opts.timezone ?? "America/New_York");
+  } else {
+    // Guardrails first: no model call when switched off or over budget (D-010).
+    const blockedBy = deps.guardrails.killSwitchOn()
+      ? "AGENT_KILL_SWITCH is on"
+      : (await spentTodayUsd(db)) >= deps.guardrails.dailyBudgetUsd
+        ? "Daily model budget reached"
+        : !deps.model
+          ? "ANTHROPIC_API_KEY is not set"
+          : undefined;
+    if (blockedBy) return { draftId: await record("blocked_by_guardrail", empty(blockedBy), { error: blockedBy }), status: "blocked_by_guardrail" };
+
+    const answer = await deps.model!.draft(
+      buildReplyMessage({ action, submission: s, facts, score, productFacts: deps.productFacts, ...(opts.contactReply ? { contactReply: opts.contactReply } : {}) }),
+    );
+    tokens = { model: answer.model, input: answer.usage.inputTokens + answer.usage.cacheReadTokens + answer.usage.cacheWriteTokens, output: answer.usage.outputTokens, cost: answer.costUsd };
+    if (answer.kind === "declined") {
+      return { draftId: await record("blocked_by_guardrail", empty(answer.reason), { ...tokens, error: answer.reason }), status: "blocked_by_guardrail" };
+    }
+    draft = answer.draft;
   }
 
-  const checks = checkDraft(answer.draft, { action, firstName: s.firstName, productFacts: deps.productFacts, ...(leadToolName ? { leadToolName } : {}) });
+  const checks = checkDraft(draft, { action, firstName: s.firstName, productFacts: deps.productFacts, ...(leadToolName ? { leadToolName } : {}) });
   // A failed draft is kept for a person, never thrown away (D-019).
   const status = checks.ok ? "pending_approval" : "blocked_by_guardrail";
-  const draftId = await record(status, { ...base, ...answer.draft, checks }, { ...tokens, ...(checks.ok ? {} : { error: checks.problems.join("; ").slice(0, 500) }) });
+  const draftId = await record(
+    status,
+    { ...base, ...draft, checks, ...(slotInfo ?? {}), ...(opts.timezone && !slotInfo ? { timezone: opts.timezone } : {}) },
+    { ...tokens, ...(checks.ok ? {} : { error: checks.problems.join("; ").slice(0, 500) }) },
+  );
 
   if (checks.ok && deps.approvalMode() === "off" && deps.send) {
-    await approveAndSend(draftId, { db, productFacts: deps.productFacts, guardrails: deps.guardrails, ...deps.send }, { by: "auto (APPROVAL_MODE=off)" });
-    return { draftId, status: "sent", reused: false };
+    await approveAndSend(draftId, { db, productFacts: deps.productFacts, guardrails: deps.guardrails, ...deps.send, ...(deps.meetings ? { meetings: deps.meetings } : {}) }, { by: "auto (APPROVAL_MODE=off)" });
+    return { draftId, status: "sent" };
   }
-  return { draftId, status, reused: false };
+  return { draftId, status };
+}
+
+/** Written by code, not a model: a booking confirmation says only what is true. */
+export function confirmationDraft(firstName: string, startMillisUtc: number, timezone: string): Draft {
+  const when = formatSlot(startMillisUtc, timezone);
+  return {
+    subject: `Confirmed: ${when.replace(/^(\w+), /, "")}`.slice(0, 70),
+    body:
+      `Hi ${firstName},\n\n` +
+      `Thanks, that works. ${when} is booked for a 20-minute walkthrough with our team. ` +
+      `If anything changes before then, just reply to this email and we will find another time that suits you.`,
+    factIdsUsed: [],
+    questionsAsked: [],
+  };
 }
 
 export class ApprovalError extends Error {
@@ -137,7 +225,7 @@ async function loadDraft(db: Db, draftId: string): Promise<DraftRow> {
  */
 export async function approveAndSend(
   draftId: string,
-  deps: { db: Db; productFacts: ProductFacts; guardrails: Guardrails } & SendDeps,
+  deps: { db: Db; productFacts: ProductFacts; guardrails: Guardrails; meetings?: MeetingDeps } & SendDeps,
   opts: { by: string; edit?: { subject: string; body: string } },
 ): Promise<{ status: "sent" | "already_sent"; messageId?: string }> {
   const { db } = deps;
@@ -159,6 +247,12 @@ export async function approveAndSend(
 
   const recent = await db.query<{ n: number }>("select count(*)::int n from messages where lead_id = $1 and direction = 'outbound' and occurred_at > now() - interval '24 hours'", [draft.lead_id]);
   if ((recent.rows[0]?.n ?? 0) >= MAX_EMAILS_PER_DAY) throw new ApprovalError(`Already ${MAX_EMAILS_PER_DAY} emails to this lead in 24 hours`);
+  const state = await db.query<{ conversation_state: string }>("select conversation_state from leads where id = $1", [draft.lead_id]);
+  const leadState = state.rows[0]?.conversation_state ?? "active";
+  if (leadState === "unsubscribed" || leadState === "handed_off") throw new ApprovalError(`The lead is ${leadState.replace("_", " ")}: the agent sends nothing more`);
+
+  // A confirmation books first. If the time has gone, nothing is sent (D-052).
+  if (p.booking) await bookForDraft(db, draft, p, deps.meetings);
 
   // Claim the send. The unique index means only one attempt ever owns it; a failed one may retry.
   let sendId = existing.rows[0]?.id;
@@ -181,7 +275,7 @@ export async function approveAndSend(
     [draftId, opts.by, JSON.stringify(edits ? { edits, checks } : { checks })],
   );
 
-  const text = finalBody(body);
+  const text = finalBody(body, p.offeredSlots && p.timezone ? meetingTimesText(p.offeredSlots, p.timezone) : undefined);
   const fullSubject = `[Demo for ${p.contactEmail}] ${subject}`;
   // Resend rejects a reused key with a different body (409), so the key covers the content too.
   // One send per draft is still guaranteed by the unique index above.
@@ -212,6 +306,27 @@ export async function sendStatusOf(db: Db, draftId: string): Promise<{ state: "n
   if (!r) return { state: "not_sent", error: null };
   if (r.status === "done") return { state: "sent", error: null };
   return { state: "failed", error: r.error };
+}
+
+async function bookForDraft(db: Db, draft: DraftRow, p: DraftPayload, meetings: MeetingDeps | undefined): Promise<void> {
+  const done = await db.query<{ id: string }>("select id from agent_actions where lead_id = $1 and kind = 'book_meeting' and status = 'done'", [draft.lead_id]);
+  if (done.rows[0]) return; // already booked by an earlier approval of this confirmation
+  if (!meetings) throw new ApprovalError("Booking is not set up (no meeting link configured): nothing was booked or sent");
+  if (!p.hubspotContactId) throw new ApprovalError("No HubSpot contact on this draft: nothing was booked or sent");
+  let booking;
+  try {
+    booking = await meetings.book(p.hubspotContactId, p.booking!.startMillisUtc);
+  } catch (err) {
+    await db.query("insert into agent_actions (lead_id, kind, status, payload, error) values ($1, 'book_meeting', 'failed', $2, $3)", [draft.lead_id, JSON.stringify({ draftId: draft.id, startMillisUtc: p.booking!.startMillisUtc }), (err as Error).message.slice(0, 300)]);
+    throw new ApprovalError(`Not booked, so not sent: ${(err as Error).message.slice(0, 200)}. Paste the contractor's last reply again to offer new times.`);
+  }
+  await db.query(
+    `insert into agent_actions (lead_id, kind, status, payload) values ($1, 'book_meeting', 'done', $2)
+     on conflict (lead_id) where kind = 'book_meeting' and status = 'done' do nothing`,
+    [draft.lead_id, JSON.stringify({ draftId: draft.id, ...booking })],
+  );
+  await db.query("update leads set conversation_state = 'booked', conversation_reason = $2 where id = $1", [draft.lead_id, `Booked ${booking.start}`]);
+  await meetings.setAgentStatus(p.hubspotContactId, "booked").catch(() => undefined); // a status write failing must not undo a booking
 }
 
 export async function rejectDraft(db: Db, draftId: string, by: string, reason: string): Promise<void> {

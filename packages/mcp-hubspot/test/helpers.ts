@@ -18,8 +18,9 @@ export interface FakeCall { method: string; path: string; body: unknown; auth: s
  * A fake HubSpot API. Contacts live in a map; every request is recorded.
  * `respond` lets a test force a status for the next request.
  */
-export function fakeHubSpot(contacts: Record<string, Record<string, string | null>> = {}) {
+export function fakeHubSpot(contacts: Record<string, Record<string, string | null>> = {}, slots: Array<{ startMillisUtc: number; endMillisUtc: number }> = []) {
   const calls: FakeCall[] = [];
+  const bookings: unknown[] = [];
   const forced: Array<{ status: number; body?: unknown }> = [];
   const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
@@ -31,6 +32,14 @@ export function fakeHubSpot(contacts: Record<string, Record<string, string | nul
     const f = forced.shift();
     if (f) return json(f.status, f.body ?? { status: "error", message: "forced", category: "TEST" });
 
+    if (url.pathname.startsWith("/scheduler/v3/meetings/meeting-links/book/availability-page/")) {
+      return json(200, { allUsersBusyTimes: [], linkAvailability: { hasMore: false, linkAvailabilityByDuration: { "1800000": { meetingDurationMillis: 1800000, availabilities: slots } } } });
+    }
+    if (url.pathname === "/scheduler/v3/meetings/meeting-links/book" && method === "POST") {
+      const b = body as { startTime: number; duration: number; email: string };
+      bookings.push(body);
+      return json(200, { start: new Date(b.startTime).toISOString(), end: new Date(b.startTime + b.duration).toISOString(), contactId: "101", calendarEventId: "evt_1", isOffline: false });
+    }
     const m = url.pathname.match(/^\/crm\/v3\/objects\/contacts\/(\d+)$/);
     if (m) {
       const c = contacts[m[1]!];
@@ -50,7 +59,7 @@ export function fakeHubSpot(contacts: Record<string, Record<string, string | nul
     }
     return json(404, { status: "error", message: "no route" });
   };
-  return { fetch: fetchImpl, calls, contacts, respond: (status: number, body?: unknown) => forced.push({ status, ...(body ? { body } : {}) }) };
+  return { fetch: fetchImpl, calls, contacts, bookings, respond: (status: number, body?: unknown) => forced.push({ status, ...(body ? { body } : {}) }) };
 }
 
 export const mikeContact = () => ({
@@ -67,8 +76,13 @@ export const mikeContact = () => ({
 });
 
 /** A connected MCP client and server, with a fake HubSpot behind it. */
-export async function connected(opts: { contacts?: Record<string, Record<string, string | null>>; killSwitch?: boolean } = {}) {
-  const hs = fakeHubSpot(opts.contacts ?? { "101": mikeContact() });
+export const NOW_MS = Date.parse("2026-12-20T10:00:00Z");
+export const HOUR = 60 * 60 * 1000;
+/** Open slots: one too soon (1h ahead), then three fine ones. */
+export const SLOTS = [1, 3, 4, 26].map((h) => ({ startMillisUtc: NOW_MS + h * HOUR, endMillisUtc: NOW_MS + h * HOUR + HOUR / 2 }));
+
+export async function connected(opts: { contacts?: Record<string, Record<string, string | null>>; killSwitch?: boolean; meetings?: boolean } = {}) {
+  const hs = fakeHubSpot(opts.contacts ?? { "101": mikeContact() }, SLOTS);
   const logged: ToolCallRecord[] = [];
   let kill = opts.killSwitch ?? false;
   const server = createHubSpotMcpServer({
@@ -77,6 +91,7 @@ export async function connected(opts: { contacts?: Record<string, Record<string,
     log: { record: async (c) => void logged.push(c) },
     killSwitchOn: () => kill,
     now: () => new Date("2026-12-20T10:00:00Z"),
+    ...(opts.meetings === false ? {} : { meetings: { slug: "mike-rep", timezone: "America/New_York", durationMs: 30 * 60 * 1000 } }),
   });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await server.connect(a);

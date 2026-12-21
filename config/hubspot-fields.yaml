@@ -9,7 +9,7 @@
 #                 written by the agent.
 # Change it:      bump `version`, open a pull request, re-run the setup script.
 
-version: "2026-12-20.1"
+version: "2026-12-20.2"
 
 # Custom fields live in their own group, so they are easy to find in HubSpot.
 group:
@@ -95,3 +95,14 @@ properties:
     label: "Scored at"
     type: datetime
     fieldType: date
+  - name: kta_agent_status
+    access: write
+    label: "Agent status"
+    type: enumeration
+    fieldType: select
+    options:
+      - { label: "Talking", value: active }
+      - { label: "Meeting booked", value: booked }
+      - { label: "Handed to a person", value: handed_off }
+      - { label: "Unsubscribed", value: unsubscribed }
+      - { label: "Closed", value: closed }

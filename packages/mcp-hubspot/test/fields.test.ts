@@ -7,6 +7,7 @@ describe("hubspot-fields.yaml", () => {
     const f = parseFieldConfig(fieldsYaml);
     expect(f.readable.has("email")).toBe(true);
     expect([...f.writable].sort()).toEqual([
+      "kta_agent_status",
       "kta_fit",
       "kta_intent",
       "kta_rules_version",

@@ -6,7 +6,19 @@ import { FORBIDDEN_CLAIM_PATTERNS, type ProductFacts } from "@kta/core";
  * A failed draft is not thrown away; it waits in the inbox with the reasons.
  */
 
-export type ReplyAction = "offer_meeting" | "share_and_ask" | "not_a_contractor" | "not_a_fit";
+export type ReplyAction =
+  | "offer_meeting"
+  | "share_and_ask"
+  | "not_a_contractor"
+  | "not_a_fit"
+  // Step 7b: replies within a conversation.
+  | "answer_question"
+  | "deflect_pricing"
+  | "offer_new_times"
+  | "confirm_booking";
+
+/** Reply types that offer meeting times, so they must carry the times slot. */
+export const OFFERS_MEETING = new Set<ReplyAction>(["offer_meeting", "answer_question", "deflect_pricing", "offer_new_times"]);
 
 /** Where meeting times go. Step 7b fills it with real open slots from HubSpot. */
 export const MEETING_TOKEN = "[[MEETING_TIMES]]";
@@ -103,9 +115,11 @@ export function checkDraft(d: Draft, ctx: DraftContext): CheckResult {
 
   // 6. A clear next step that fits the action.
   const tokens = d.body.split(MEETING_TOKEN).length - 1;
-  if (ctx.action === "offer_meeting" && tokens !== 1) problems.push(`Meeting offer must contain ${MEETING_TOKEN} exactly once`);
-  if (ctx.action !== "offer_meeting" && tokens > 0) problems.push("Offers a meeting when this lead should not get one");
-  if (ctx.action !== "offer_meeting" && !d.body.includes("?")) problems.push("No clear next step (no question)");
+  const offers = OFFERS_MEETING.has(ctx.action);
+  if (offers && tokens !== 1) problems.push(`Meeting offer must contain ${MEETING_TOKEN} exactly once`);
+  if (!offers && tokens > 0) problems.push("Offers a meeting when this lead should not get one");
+  // A booking confirmation's next step is the meeting itself.
+  if (!offers && ctx.action !== "confirm_booking" && !d.body.includes("?")) problems.push("No clear next step (no question)");
   if (d.questionsAsked.length > 2) problems.push("Asks more than two questions");
 
   return { ok: problems.length === 0, problems: [...new Set(problems)] };
@@ -117,7 +131,27 @@ export const FOOTER =
   "This is an interview concept with fake data, not a Builder Prime product.\n" +
   "Reply STOP and we will not email you again.";
 
-/** Turn a checked draft into the email that is sent. 7a: no live calendar yet, so ask for a time. */
+export interface OfferedSlot {
+  startMillisUtc: number;
+  endMillisUtc: number;
+}
+
+/** "Tuesday, December 22 at 10:00 AM EST", in the rep's time zone. */
+export function formatSlot(startMillisUtc: number, timezone: string): string {
+  const d = new Date(startMillisUtc);
+  const day = new Intl.DateTimeFormat("en-US", { timeZone: timezone, weekday: "long", month: "long", day: "numeric" }).format(d);
+  const time = new Intl.DateTimeFormat("en-US", { timeZone: timezone, hour: "numeric", minute: "2-digit", timeZoneName: "short" }).format(d);
+  return `${day} at ${time}`;
+}
+
+/** The numbered times that replace the meeting slot in the email. */
+export function meetingTimesText(slots: OfferedSlot[], timezone: string): string | undefined {
+  if (slots.length === 0) return undefined;
+  const lines = slots.map((s, i) => `${i + 1}. ${formatSlot(s.startMillisUtc, timezone)}`);
+  return `${lines.join("\n")}\nReply with the number that suits you, and we will confirm a 20-minute call.`;
+}
+
+/** Turn a checked draft into the email that is sent. Without live times, it asks for one. */
 export function finalBody(body: string, meetingTimes?: string): string {
   const times = meetingTimes ?? "Reply with a day and time that suits you this week, and we will confirm a 20-minute call.";
   return `${body.replace(MEETING_TOKEN, times).trim()}\n\n${FOOTER}`;
