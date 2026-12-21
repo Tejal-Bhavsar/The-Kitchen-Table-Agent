@@ -39,6 +39,8 @@ export interface DraftPayload extends Draft {
   /** Real open times put into the email, numbered in this order (D-052). */
   offeredSlots?: OfferedSlot[];
   timezone?: string;
+  /** Why real times could not be offered, shown on the draft page. */
+  slotsProblem?: string;
   /** A confirmation carries the time to book; booking happens when it is approved. */
   booking?: { startMillisUtc: number };
   /** The inbound message this draft answers. */
@@ -135,12 +137,16 @@ export async function createDraft(
 
   // Real open times, fetched before drafting so the email offers what is actually free.
   let slotInfo: { offeredSlots: OfferedSlot[]; timezone: string } | undefined;
+  let slotsProblem: string | undefined;
   if (OFFERS_MEETING.has(action) && deps.meetings) {
     try {
       const got = await deps.meetings.slots(3);
       if (got.slots.length) slotInfo = { offeredSlots: got.slots, timezone: got.timezone };
-    } catch {
-      // No times available right now: the email asks for one instead (finalBody's fallback).
+      else slotsProblem = "The meeting link has no open times in the next weeks";
+    } catch (err) {
+      // The email still goes out, asking for a time; but the failure is never silent (what-broke 2026-12-21).
+      slotsProblem = `Could not fetch open times: ${(err as Error).message.slice(0, 200)}`;
+      console.warn(JSON.stringify({ msg: "meeting slots failed", leadId, error: slotsProblem }));
     }
   }
 
@@ -175,7 +181,7 @@ export async function createDraft(
   const status = checks.ok ? "pending_approval" : "blocked_by_guardrail";
   const draftId = await record(
     status,
-    { ...base, ...draft, checks, ...(slotInfo ?? {}), ...(opts.timezone && !slotInfo ? { timezone: opts.timezone } : {}) },
+    { ...base, ...draft, checks, ...(slotInfo ?? {}), ...(opts.timezone && !slotInfo ? { timezone: opts.timezone } : {}), ...(slotsProblem ? { slotsProblem } : {}) },
     { ...tokens, ...(checks.ok ? {} : { error: checks.problems.join("; ").slice(0, 500) }) },
   );
 
@@ -286,7 +292,7 @@ export async function approveAndSend(
     await db.query("insert into messages (lead_id, direction, channel, body, action_id) values ($1, 'outbound', 'email', $2, $3)", [draft.lead_id, `${subject}\n\n${text}`, sendId]);
     await db.query("update leads set first_response_at = coalesce(first_response_at, now()) where id = $1", [draft.lead_id]);
     // From the first email on, reps can see in HubSpot that the agent is talking to this contact.
-    if (p.turn !== "reply" && !p.booking && p.hubspotContactId) await deps.meetings?.setAgentStatus(p.hubspotContactId, "active").catch(() => undefined);
+    if (p.turn !== "reply" && !p.booking && p.hubspotContactId) await deps.meetings?.setAgentStatus(p.hubspotContactId, "active").catch(warnStatus(draft.lead_id));
     return { status: "sent", messageId: sent.id };
   } catch (err) {
     await db.query("update agent_actions set status = 'failed', error = $2 where id = $1", [sendId, (err as Error).message.slice(0, 500)]);
@@ -328,8 +334,12 @@ async function bookForDraft(db: Db, draft: DraftRow, p: DraftPayload, meetings: 
     [draft.lead_id, JSON.stringify({ draftId: draft.id, ...booking })],
   );
   await db.query("update leads set conversation_state = 'booked', conversation_reason = $2 where id = $1", [draft.lead_id, `Booked ${booking.start}`]);
-  await meetings.setAgentStatus(p.hubspotContactId, "booked").catch(() => undefined); // a status write failing must not undo a booking
+  await meetings.setAgentStatus(p.hubspotContactId, "booked").catch(warnStatus(draft.lead_id)); // a status write failing must not undo a booking
 }
+
+/** A HubSpot status write may fail without undoing anything, but it is always logged. */
+export const warnStatus = (leadId: string) => (err: unknown) =>
+  console.warn(JSON.stringify({ msg: "agent status write failed", leadId, error: (err as Error).message?.slice(0, 200) }));
 
 export async function rejectDraft(db: Db, draftId: string, by: string, reason: string): Promise<void> {
   const draft = await loadDraft(db, draftId);
