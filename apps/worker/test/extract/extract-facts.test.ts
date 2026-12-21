@@ -40,6 +40,16 @@ describe("buildFacts: the code decides what the model's answer is worth (D-042)"
     expect(bad.facts.crewCount).toEqual({ status: "unknown", reason: "Rejected: the quote does not contain 8" });
   });
 
+  it("keeps a franchise answer only when its quote mentions franchising (real-site eval, what-broke 2026-12-21)", () => {
+    // A real family-owned site was labelled "not a franchise" from a quote that never mentions one.
+    const famPage = { url: "https://family-ext.example/", text: "Family-owned in Fraser since 2011. Not a franchise, never will be. A proud Bath Pro franchise location." };
+    const famSite = { pages: [famPage], problems: [] };
+    const say = (value: string, quote: string) => buildFacts(submission, famSite, out({ isFranchise: { status: "known", value, quote, pageUrl: famPage.url, reason: "" } }));
+    expect(say("false", "Family-owned in Fraser since 2011").facts.isFranchise).toEqual({ status: "unknown", reason: "Rejected: the quote does not mention a franchise" });
+    expect(say("false", "Not a franchise, never will be").facts.isFranchise).toMatchObject({ status: "known", value: false });
+    expect(say("true", "A proud Bath Pro franchise location").facts.isFranchise).toMatchObject({ status: "known", value: true });
+  });
+
   it("rejects known facts without a value or quote", () => {
     const { facts } = buildFacts(submission, site, out({
       country: { status: "known", value: "US", quote: "", pageUrl: page.url, reason: "" },
@@ -97,6 +107,13 @@ describe("buildFacts: values must parse (the schema is plain strings)", () => {
 });
 
 describe("quoteHasNumber", () => {
+  it("does not read an address part as a count (real site: 'Suite #1' became 1 location, what-broke 2026-12-21)", () => {
+    expect(quoteHasNumber("779 Lafayette Rd Suite #1, Seabrook, NH 03874", 1)).toBe(false);
+    expect(quoteHasNumber("Unit 4, 22 Main St", 4)).toBe(false);
+    expect(quoteHasNumber("Ste. 2 · we run 2 crews", 2)).toBe(true);
+    expect(quoteHasNumber("Visit any of our 3 showrooms", 3)).toBe(true);
+  });
+
   it.each([["six crews", 6], ["6 crews", 6], ["a dozen teams", 12], ["Twelve crews", 12], ["crews: 14", 14]])("finds %s", (q, n) => expect(quoteHasNumber(q, n)).toBe(true));
   it.each([["since 1998", 9], ["16 crews", 6], ["sixteen crews", 6]])("does not find %s", (q, n) => expect(quoteHasNumber(q, n)).toBe(false));
 });
