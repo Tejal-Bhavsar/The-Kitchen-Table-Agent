@@ -15,6 +15,10 @@ cases:
   - { id: pick_number, reply: "2 works for me", expect: book, slot: 2 }
   - { id: pick_first, reply: "Let's do the first one.", expect: book, slot: 1 }
   - { id: pick_by_day, reply: "Thursday at 10 is good for me", expect: book, slot: 2 }
+  # From the live demo (what-broke 2026-12-21): asking to set up a call is a meeting request, not a handoff.
+  - { id: set_up_call, reply: "can we setup a quick call next week ?", expect: offer_new_times }
+  - { id: call_today, reply: "can we meet for a quick call today", expect: offer_new_times }
+  - { id: free_hours, reply: "I am available from 9am to 5pm weekdays.", expect: offer_new_times }
   - { id: none_fit, reply: "None of those work, I'm on job sites all week. Anything next week?", expect: offer_new_times }
   - { id: quickbooks, reply: "Does it work with QuickBooks? That's a must for us.", expect: answer_question }
   - { id: angi_leads, reply: "We buy a lot of leads from Angi. Can those come straight in?", expect: answer_question }
