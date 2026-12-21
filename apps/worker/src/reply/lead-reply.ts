@@ -326,7 +326,7 @@ async function bookForDraft(db: Db, draft: DraftRow, p: DraftPayload, meetings: 
     booking = await meetings.book(p.hubspotContactId, p.booking!.startMillisUtc);
   } catch (err) {
     await db.query("insert into agent_actions (lead_id, kind, status, payload, error) values ($1, 'book_meeting', 'failed', $2, $3)", [draft.lead_id, JSON.stringify({ draftId: draft.id, startMillisUtc: p.booking!.startMillisUtc }), (err as Error).message.slice(0, 300)]);
-    throw new ApprovalError(`Not booked, so not sent: ${(err as Error).message.slice(0, 200)}. Paste the contractor's last reply again to offer new times.`);
+    throw new ApprovalError(`Not booked, so not sent: ${(err as Error).message.slice(0, 200)}. ${bookingFailureHint((err as Error).message)}`);
   }
   await db.query(
     `insert into agent_actions (lead_id, kind, status, payload) values ($1, 'book_meeting', 'done', $2)
@@ -335,6 +335,19 @@ async function bookForDraft(db: Db, draft: DraftRow, p: DraftPayload, meetings: 
   );
   await db.query("update leads set conversation_state = 'booked', conversation_reason = $2 where id = $1", [draft.lead_id, `Booked ${booking.start}`]);
   await meetings.setAgentStatus(p.hubspotContactId, "booked").catch(warnStatus(draft.lead_id)); // a status write failing must not undo a booking
+}
+
+/**
+ * What a person should do after a failed booking. Only a lost time needs new
+ * times; a contact detail HubSpot rejects (for example an example.com address,
+ * what-broke 2026-12-21) is fixed in HubSpot and the same draft approved again.
+ */
+export function bookingFailureHint(message: string): string {
+  if (/no longer open/i.test(message)) return "Paste the contractor's last reply again to offer new times.";
+  if (/email/i.test(message) && /invalid|VALIDATION_ERROR/i.test(message)) {
+    return "HubSpot rejected the contact's email: fix it on the contact in HubSpot, then approve this draft again.";
+  }
+  return "Try approving again; if it fails again, paste the contractor's last reply to offer new times.";
 }
 
 /** A HubSpot status write may fail without undoing anything, but it is always logged. */
