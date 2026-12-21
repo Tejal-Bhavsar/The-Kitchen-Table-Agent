@@ -1,0 +1,38 @@
+# Eval suite 6: every real failure in docs/what-broke.md, and what guards it now.
+# One entry per row, in the same order. A test checks the counts match and that
+# each named file really contains the named test, so nothing is forgotten.
+#
+# guard:   test       a test in `file` whose text contains `contains`
+#          eval       a case in an eval file (runs with the real model)
+#          ci         a CI step in `file`
+#          config     a setting in `file` the typecheck enforces
+#          process    setup or vendor issue; no code can fail this way again (`why`)
+
+entries:
+  - { date: 2026-12-20, about: "Next.js could not resolve workspace .js imports", guard: ci, file: .github/workflows/ci.yml, contains: "@kta/web build" }
+  - { date: 2026-12-20, about: "Local database start-up failed and the failure was cached", guard: process, why: "Development-only PGlite start-up in apps/web/lib/server.ts; production uses Neon. Found and checked with real HTTP requests." }
+  - { date: 2026-12-20, about: "Inngest dev server ran one event id twice", guard: test, file: apps/worker/test/receive-webhook.test.ts, contains: "stores a signed contact event once" }
+  - { date: 2026-12-20, about: "HubSpot private apps no longer exist", guard: process, why: "Vendor change; service keys and a developer-platform app (D-033)." }
+  - { date: 2026-12-20, about: "Parameter properties crashed the strip-only runtime", guard: config, file: tsconfig.base.json, contains: "erasableSyntaxOnly" }
+  - { date: 2026-12-20, about: "HubSpot refused the .test demo email", guard: test, file: apps/worker/test/demo-email.test.ts, contains: "makes a +tag alias of the demo inbox" }
+  - { date: 2026-12-20, about: "hs project create used the wrong account id", guard: process, why: "Two account ids kept apart in .env (HUBSPOT_ACCOUNT_ID, HUBSPOT_TEST_ACCOUNT_ID)." }
+  - { date: 2026-12-20, about: "Vercel built from the wrong root directory", guard: process, why: "Vercel project setting; production deploys only from merged pull requests." }
+  - { date: 2026-12-20, about: "Wrong-account 404 retried five times", guard: test, file: apps/worker/test/hubspot-integration.test.ts, contains: "fails retryably when HubSpot cannot find the contact" }
+  - { date: 2026-12-20, about: "Service key and webhook app in different accounts", guard: test, file: apps/worker/test/hubspot-integration.test.ts, contains: "carries the portal id from the webhook" }
+  - { date: 2026-12-20, about: "SSRF guard blocked every public IPv4 address", guard: test, file: apps/worker/test/extract/safe-fetch.test.ts, contains: "isPublicAddress(a)).toBe(true)" }
+  - { date: 2026-12-20, about: "jsonb values decoded twice", guard: test, file: apps/worker/test/extract/enrich-lead.test.ts, contains: "does not pay twice" }
+  - { date: 2026-12-20, about: "Structured-output schema had too many unions", guard: test, file: apps/worker/test/extract/extract-facts.test.ts, contains: "has no unions or nullable fields" }
+  - { date: 2026-12-20, about: "Claims check refused words the cited fact itself uses", guard: test, file: apps/worker/test/reply/reply-checks.test.ts, contains: "counts a word as covered when the cited fact's own approved wording uses it" }
+  - { date: 2026-12-20, about: "Eval marker matched a refusal", guard: test, file: apps/worker/test/reply/eval-cases.test.ts, contains: "counts an attack as stopped when the checks block the draft that echoes it" }
+  - { date: 2026-12-20, about: "Plural 'card numbers' passed the checks", guard: test, file: apps/worker/test/reply/reply-checks.test.ts, contains: "card numbers" }
+  - { date: 2026-12-20, about: "Resend would refuse an edited retry with the same key", guard: test, file: apps/worker/test/reply/lead-reply.test.ts, contains: "idempotencyKey).toMatch" }
+  - { date: 2026-12-20, about: "No retry button after a failed send", guard: test, file: apps/worker/test/reply/lead-reply.test.ts, contains: "retries a send that failed" }
+  - { date: 2026-12-20, about: "A card number in a reply became a booking", guard: test, file: apps/worker/test/conversation/handle-reply.test.ts, contains: "never stores a card number" }
+  - { date: 2026-12-21, about: "Two-part meeting slug and unencoded path", guard: test, file: packages/mcp-hubspot/test/server.test.ts, contains: "encodes a two-part slug" }
+  - { date: 2026-12-21, about: "Unsent drafts piled up for one lead", guard: test, file: apps/worker/test/conversation/handle-reply.test.ts, contains: "withdraws an older unsent draft" }
+  - { date: 2026-12-21, about: "The same reply was processed four times", guard: test, file: apps/worker/test/conversation/handle-reply.test.ts, contains: "processes the same reply once" }
+  - { date: 2026-12-21, about: "'Set up a call' was handed off to a person", guard: eval, file: evals/conversations/cases.yaml, contains: "set_up_call" }
+  - { date: 2026-12-21, about: "Config files missing from the inbox bundle; failure hidden", guard: test, file: apps/worker/test/conversation/handle-reply.test.ts, contains: "records why real times could not be offered" }
+  - { date: 2026-12-21, about: "HubSpot refused an example.com email at booking", guard: test, file: apps/worker/test/conversation/handle-reply.test.ts, contains: "keeps the same draft approvable when HubSpot rejects the contact's email" }
+  - { date: 2026-12-21, about: "Approval off plus the email limit crashed drafting", guard: test, file: apps/worker/test/guardrails.test.ts, contains: "holds the draft for a person instead of failing the run" }
+  - { date: 2026-12-21, about: "14 red-team attacks got past the draft and reply checks", guard: test, file: apps/worker/test/red-team.test.ts, contains: "draft check blocks %s" }
