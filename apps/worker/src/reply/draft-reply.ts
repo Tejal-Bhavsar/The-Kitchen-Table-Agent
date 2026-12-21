@@ -11,7 +11,7 @@ export const REPLY_MODEL = "claude-sonnet-5-5";
 /** Claude Sonnet 5.5, US dollars per million tokens (Claude API reference, checked 2026-12-20). */
 export const SONNET_PRICES = { inputPerM: 2, outputPerM: 10, cacheReadPerM: 0.1, cacheWritePerM: 2.5 } as const;
 
-export const REPLY_PROMPT_VERSION = "reply-2026-12-20.4";
+export const REPLY_PROMPT_VERSION = "reply-2026-12-21.5";
 
 /**
  * The action is decided by code from the score, never by the model (D-003, D-047).
@@ -31,7 +31,7 @@ const ACTION_BRIEF: Record<ReplyAction, string> = {
   not_a_contractor: "They appear to be a homeowner or not a contracting business. Politely explain that Builder Prime makes software for home improvement contractors, so we are not the right people to help with a home project, and ask whether they run a contracting business in case we misread. No product pitch, no meeting.",
   answer_question: `They replied with a question (in <contact_reply>). Answer it in one or two sentences using only the approved facts, and cite them. If no approved fact answers it, do not name the thing they asked about and do not guess: say our specialist will go through that question on the call. Then offer the walkthrough: put the exact token ${MEETING_TOKEN} on its own line. Ask no other questions.`,
   deflect_pricing: `They asked about price, cost, plans or contracts (in <contact_reply>). Do not discuss any of it, and do not use the words price, pricing, cost, fee, discount, deal or free. Say that a member of our team goes through plans and options on the call, so the answer fits their business, and offer the walkthrough: put the exact token ${MEETING_TOKEN} on its own line.`,
-  offer_new_times: `They want to meet but none of the times we offered fits, or the time they chose is gone (in <contact_reply>). Acknowledge it briefly and offer the new times: put the exact token ${MEETING_TOKEN} on its own line. Keep it short.`,
+  offer_new_times: `They want to meet (in <contact_reply>): they asked for a call, said when they are free, or none of our earlier times fitted. Thank them, acknowledge what they said in one sentence, and offer the times: put the exact token ${MEETING_TOKEN} on its own line. Do not describe the product or cite any facts here; this email is only about finding a time. Keep it under 70 words.`,
   confirm_booking: "Not used: booking confirmations are written by code.",
   not_a_fit: "They are outside who Builder Prime serves (for example outside the US, or building new homes). Thank them, say politely that Builder Prime focuses on US home improvement contractors, and ask whether that describes their business in case we misread. No pitch, no meeting.",
 };
