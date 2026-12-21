@@ -6,7 +6,10 @@ export default function Home() {
         An interview concept for Builder Prime&apos;s AI GTM Engineer role, with fake contractor data. It is not a
         Builder Prime product.
       </p>
-      <p>The profit calculator, approval inbox and dashboard arrive in later steps.</p>
+      <ul>
+        <li><a href="/calculator">Job profit calculator</a>: a contractor&apos;s entry point</li>
+        <li><a href="/inbox">Approval inbox</a>: a person approves every email (password)</li>
+      </ul>
     </main>
   );
 }
