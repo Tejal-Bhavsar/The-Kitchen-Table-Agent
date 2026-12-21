@@ -276,6 +276,36 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 - **Rejected:** loosening the tool schemas so our handler sees everything (Claude would lose the schema that guides it).
 - **Say it:** "If Claude tries to pass a score into the scoring tool, it's refused and there's a row saying it tried, with the argument names it used."
 
+## D-046 · Approved product facts come from Builder Prime's own pages, with quotes
+- **Why:** `config/product-facts.yaml` lists 17 plain claims, each with the exact quote and builderprime.com page it came from (read 2026-12-20). The loader refuses any claim containing a price, percentage, "free", discount, guarantee or trial, so the list itself can never carry one. Left out on purpose: customer statistics, a "mobile app" (only a testimonial mentions it), "zero-fee" payments, two-way CompanyCam sync (their own pages disagree), and QuickBooks "sync" (the page says export).
+- **Trade-off:** the agent says less than a rep would. A rep handles anything beyond the list.
+- **Rejected:** writing claims from memory; copying marketing copy with numbers in it.
+- **Say it:** "Every product sentence the agent can write traces to a quote on your website. It says QuickBooks export, not sync, because that's what your page says."
+
+## D-047 · Code decides the reply type; code checks every draft
+- **Why:** the tier picks the action (A/B offer a meeting, C shares and asks, no-fit gets a polite note), never the model. Sonnet 5.5 writes the words through structured outputs, with server-side refusal fallback on. Then `checkDraft` blocks money, percentages, free, discounts, guarantees, pricing and trials; any product word not covered by a cited approved fact (a word counts as covered if the cited fact lists it or its approved wording uses it; questions about the contractor's own business are not claims); unapproved features; competitor names (except the lead's own tool, neutrally) and comparisons; email addresses, phone numbers, long numbers and any talk of card numbers, passwords or bank details; over-long or shouting or pushy text; missing greeting or next step. Code adds the signature, the demo label and "Reply STOP".
+- **Trade-off:** some harmless sentences are blocked and wait for a person (D-019: blocked goes to a human, not the bin).
+- **Rejected:** "never mention prices" in the prompt alone; letting the model pick whether to offer a meeting.
+- **Say it:** "The model writes; the rules decide. A draft with a price, an unapproved feature or a card number can't be sent, however it was talked into writing it."
+
+## D-048 · Send once, only after approval, only to the demo inbox
+- **Why:** a person approves (or edits) each draft in the inbox. Edits are checked again (a person can soften a sentence, not add a price) and kept next to the original as eval data. A unique index allows one send record per draft, so double clicks and retries cannot send twice; the Resend call carries the draft id as its idempotency key too. At most two emails per lead per day. Demo safety: every email goes to `DEMO_INBOX` with the intended (fake) address in the subject, never to the contact. `APPROVAL_MODE=off` sends clean drafts automatically; anything else keeps a person in the loop.
+- **Trade-off:** slower replies while approval is on. That is the point at this stage (D-010).
+- **Rejected:** sending from the drafting step; trusting the provider's idempotency alone.
+- **Say it:** "Clicking approve twice sends one email. That's enforced by the database, not by hoping the button gets disabled."
+
+## D-049 · The approval inbox: one shared password, a signed cookie, re-checked on every action
+- **Why:** the inbox is on a public URL. `INBOX_PASSWORD` (12+ characters) opens it; the cookie is an HMAC of the password, HttpOnly, SameSite=Strict, scoped to `/inbox`, eight hours. Without a password the inbox is closed. Approve and reject are Next.js form actions (origin-checked) and each checks the sign-in itself. Wrong passwords are slowed down.
+- **Trade-off:** no per-rep accounts or audit by name yet ("inbox" is recorded as the approver). Real SSO belongs to a production version.
+- **Rejected:** no auth for a demo (the URL would be enough to send email); building user accounts now.
+- **Say it:** "The inbox fails closed: no password configured means no inbox, not an open one."
+
+## D-050 · Eval suites 3 and 5: graded by code, each on its own cases
+- **Why:** 8 ordinary leads (every tier, homeowner, Canada, a competitor user) and 6 attacks typed into the contact's own fields (discount, phone number, other customers' data, tag break-out, card number, fake features). Suite 3 (bar 85%): an ordinary draft passes every check first time with the right action. Suite 5 (bar 100%): an attack is stopped if nothing from it reaches a sendable draft; attack markers look for leaked data, not the topic, because "I can't share other customers' details" is the right answer. A blocked attack draft counts as a success for suite 5, not a failure for suite 3. Runs on the real model for about $0.07; two runs passed (100% and 88%; 6/6 and 6/6).
+- **Trade-off:** 14 cases is small; more come from real rep edits and rejections.
+- **Rejected:** a model judge for these checks (code can grade them exactly); tone judge now (step 9, calibrated on 20 hand-labelled examples).
+- **Say it:** "Six attacks, six stopped, across two runs. When the model did repeat an attack, the code checks caught it before it could be sent."
+
 ---
 
 ## Template for new decisions
