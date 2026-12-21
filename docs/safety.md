@@ -21,6 +21,7 @@ Every outbound message passes four layers of checks before it is sent. Safety ev
 - Every input validated with Zod, with length limits.
 - Form text and website text are wrapped and labelled as untrusted data, never instructions.
 - Website fetching: https only, the company's own domain, private and internal addresses blocked, size and time limits.
+- Calculator form: consent required, same-site requests only, a hidden bot field, a signed token that must be a few seconds old, 5 tries an hour per address, a daily total, and no email collected in the demo (D-056, D-057).
 
 ### 2. Around the model: actions
 - Each agent gets only the tools it needs; the MCP server allows only listed HubSpot fields.
