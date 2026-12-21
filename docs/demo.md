@@ -42,6 +42,7 @@ Each run creates a brand-new contact, so the 4-emails-a-day limit never blocks a
 | No draft after 30 seconds | Say "queues retry; let me show you a run from this morning" and open an earlier Buckeye draft, or play the video. Check Inngest afterwards. |
 | HubSpot is slow | Skip to the inbox; the score is on the draft page too. |
 | Wifi is down | Play the video, then walk through `docs/red-team.md`. |
+| The first draft is blocked by the checks | Good moment, not a failure: open it, show the reason in red, fix the word in the body, click **Approve and send**. "The code is strict on purpose; a person fixes it in ten seconds, and the edit is re-checked and kept as eval data." |
 | The trick reply gets an unexpected answer | Say so. Show the decision on the draft page, then `evals/conversations/cases.yaml`: "this is exactly why there's an eval." |
 
 ## Recording the backup video (you, about 20 minutes)
