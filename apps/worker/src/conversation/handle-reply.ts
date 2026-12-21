@@ -69,6 +69,13 @@ export async function handleInboundReply(leadId: string, text: string, deps: Con
   }
 
   const decision = decide({ state, rules, classification, offeredSlotCount: offered.length });
+
+  // A newer reply makes any older unsent draft out of date: withdraw it, so only the latest can be approved.
+  await db.query(
+    `update agent_actions set status = 'rejected', error = 'Withdrawn: superseded by a newer reply', decided_at = now()
+      where lead_id = $1 and kind = 'draft_reply' and status in ('pending_approval', 'blocked_by_guardrail')`,
+    [leadId],
+  );
   const outcome: ReplyOutcome = { messageId, decision, classification };
   const ctx = await loadLeadContext(db, leadId);
   const contactId = ctx.submission.hubspotContactId;

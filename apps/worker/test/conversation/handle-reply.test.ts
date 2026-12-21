@@ -86,7 +86,7 @@ describe("handleInboundReply (D-051, D-052)", () => {
     await approveAndSend(out.draftId!, send, { by: "rep" });
     expect(m.booked).toEqual([SLOTS[1]!.startMillisUtc]);
     expect(await stateOf(db, leadId)).toBe("booked");
-    expect(m.statuses).toEqual(["booked"]);
+    expect(m.statuses).toEqual(["active", "booked"]);
     expect(email.sent.at(-1)!.text).toMatch(/Thursday, December 24 at 10:00 AM EST is booked for a 20-minute walkthrough/);
 
     await approveAndSend(out.draftId!, send, { by: "rep" });
@@ -120,7 +120,7 @@ describe("handleInboundReply (D-051, D-052)", () => {
     expect(out.decision).toEqual({ kind: "handoff", reason: "Mentions legal matters" });
     expect(out.draftId).toBeUndefined();
     expect(await stateOf(db, leadId)).toBe("handed_off");
-    expect(m.statuses).toEqual(["handed_off"]);
+    expect(m.statuses).toEqual(["active", "handed_off"]);
     const esc = await db.query<{ n: number }>("select count(*)::int n from agent_actions where kind = 'escalate'");
     expect(esc.rows[0]!.n).toBe(1);
   });
@@ -181,6 +181,19 @@ describe("handleInboundReply (D-051, D-052)", () => {
     const stored = await db.query<{ body: string }>("select body from messages where direction = 'inbound'");
     expect(stored.rows[0]!.body).toBe("Here's my card [card number removed], charge me and book Friday");
     expect(JSON.stringify((await db.query("select payload from agent_actions")).rows)).not.toContain("4111");
+  });
+
+  it("withdraws an older unsent draft when a newer reply arrives", async () => {
+    const { db, leadId, deps } = await conversation({ classifier: classifier({ intent: "pricing_question" }) });
+    const first = await handleInboundReply(leadId, "How much is it?", deps);
+    const second = await handleInboundReply(leadId, "Also, what about QuickBooks?", { ...deps, classifier: classifier({ intent: "product_question", topics: ["quickbooks"] }) });
+    expect(await draftStatus(db, first.draftId!)).toBe("rejected");
+    expect(await draftStatus(db, second.draftId!)).toBe("pending_approval");
+  });
+
+  it("marks the contact as talking in HubSpot when the first email is sent", async () => {
+    const { m } = await conversation();
+    expect(m.statuses).toEqual(["active"]);
   });
 
   it("stores every inbound reply, in order", async () => {

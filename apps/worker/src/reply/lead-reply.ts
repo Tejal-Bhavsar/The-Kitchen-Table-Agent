@@ -285,6 +285,8 @@ export async function approveAndSend(
     await db.query("update agent_actions set status = 'done', payload = payload || $2::jsonb, error = null where id = $1", [sendId, JSON.stringify({ providerId: sent.id })]);
     await db.query("insert into messages (lead_id, direction, channel, body, action_id) values ($1, 'outbound', 'email', $2, $3)", [draft.lead_id, `${subject}\n\n${text}`, sendId]);
     await db.query("update leads set first_response_at = coalesce(first_response_at, now()) where id = $1", [draft.lead_id]);
+    // From the first email on, reps can see in HubSpot that the agent is talking to this contact.
+    if (p.turn !== "reply" && !p.booking && p.hubspotContactId) await deps.meetings?.setAgentStatus(p.hubspotContactId, "active").catch(() => undefined);
     return { status: "sent", messageId: sent.id };
   } catch (err) {
     await db.query("update agent_actions set status = 'failed', error = $2 where id = $1", [sendId, (err as Error).message.slice(0, 500)]);
