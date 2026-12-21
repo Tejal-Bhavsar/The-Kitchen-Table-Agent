@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FOOTER, MEETING_TOKEN, type DraftPayload } from "@kta/worker";
+import { FOOTER, MEETING_TOKEN, sendStatusOf, type DraftPayload } from "@kta/worker";
 import { isSignedIn } from "../../../lib/inbox-auth";
 import { lazyDb, sendDeps } from "../../../lib/server";
 import { approve, reject } from "../actions";
@@ -18,7 +18,11 @@ export default async function DraftPage({ params, searchParams }: { params: Prom
   if (!d) redirect("/inbox");
   const p = d.payload;
   const send = sendDeps();
-  const open = d.status === "pending_approval" || d.status === "blocked_by_guardrail";
+  const sendStatus = await sendStatusOf(lazyDb, id);
+  const waiting = d.status === "pending_approval" || d.status === "blocked_by_guardrail";
+  // Approved but the email did not go out (for example a bad email key): offer a retry.
+  const retry = d.status === "approved" && sendStatus.state !== "sent";
+  const open = waiting || retry;
   const body = p.edits?.body ?? p.body;
 
   return (
@@ -41,6 +45,12 @@ export default async function DraftPage({ params, searchParams }: { params: Prom
         </div>
       ) : null}
 
+      {d.status === "approved" ? (
+        <p className={sendStatus.state === "sent" ? "note" : "note problems"}>
+          {sendStatus.state === "sent" ? "Approved and sent." : sendStatus.state === "failed" ? `Approved, but the email did not go out: ${sendStatus.error ?? "unknown error"}. Fix the cause and retry below; it will still be sent only once.` : "Approved, not sent yet."}
+        </p>
+      ) : null}
+
       {open ? (
         <form action={approve} className="card">
           <input type="hidden" name="id" value={id} />
@@ -48,13 +58,13 @@ export default async function DraftPage({ params, searchParams }: { params: Prom
           <p className="label">The email goes to the demo inbox, never to {p.contactEmail}. {MEETING_TOKEN} becomes the meeting-time line. The footer below is added automatically. Your edits are checked again and kept as eval data.</p>
           <label>Body<textarea name="body" defaultValue={body} /></label>
           <pre>{FOOTER}</pre>
-          <p><button type="submit" disabled={!send}>Approve and send</button>{!send ? <span className="label"> Sending is not set up yet.</span> : null}</p>
+          <p><button type="submit" disabled={!send}>{retry ? "Retry send" : "Approve and send"}</button>{!send ? <span className="label"> Sending is not set up yet.</span> : null}</p>
         </form>
       ) : (
         <div className="card"><strong>{p.edits?.subject ?? p.subject}</strong><pre>{body}</pre></div>
       )}
 
-      {open ? (
+      {waiting ? (
         <form action={reject} className="card">
           <input type="hidden" name="id" value={id} />
           <label>Reject with a reason (kept as eval data)<input type="text" name="reason" maxLength={300} /></label>

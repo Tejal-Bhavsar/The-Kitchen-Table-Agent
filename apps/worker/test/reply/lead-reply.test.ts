@@ -6,7 +6,7 @@ import type { Db } from "../../src/db.ts";
 import type { LeadFacts } from "../../src/extract/enrich-lead.ts";
 import { actionFor, buildReplyMessage, type ReplyAnswer, type ReplyModel } from "../../src/reply/draft-reply.ts";
 import type { EmailSender, OutgoingEmail } from "../../src/reply/email-sender.ts";
-import { ApprovalError, approveAndSend, draftReplyForLead, rejectDraft, type ReplyDeps } from "../../src/reply/lead-reply.ts";
+import { ApprovalError, approveAndSend, draftReplyForLead, rejectDraft, sendStatusOf, type ReplyDeps } from "../../src/reply/lead-reply.ts";
 import { MEETING_TOKEN } from "../../src/reply/reply-checks.ts";
 import { processLeadEvent } from "../../src/ingest/process-lead.ts";
 import { receiveHubSpotWebhook } from "../../src/ingest/receive-webhook.ts";
@@ -175,12 +175,17 @@ describe("approveAndSend (D-048)", () => {
   it("retries a send that failed, without making a second send record", async () => {
     const { db, leadId, lead, deps } = await setup();
     const { draftId } = await draftReplyForLead(leadId, lead, scoreA, deps);
+    expect(await sendStatusOf(db, draftId)).toEqual({ state: "not_sent", error: null });
     await expect(approveAndSend(draftId, sendDeps(deps, fakeSender(true)), { by: "r" })).rejects.toThrow(/provider down/);
+    // The draft is approved but its email did not go: the inbox must still offer a retry.
+    expect(await statusOf(db, draftId)).toBe("approved");
+    expect(await sendStatusOf(db, draftId)).toEqual({ state: "failed", error: "provider down" });
     const ok = fakeSender();
     // The rep edits before retrying: a new body gets a new key, so the provider does not refuse it.
     const edited = { subject: goodDraft.subject, body: goodDraft.body.replace("Thanks for using", "Thank you for using") };
     expect((await approveAndSend(draftId, sendDeps(deps, ok), { by: "r", edit: edited })).status).toBe("sent");
     expect((await db.query<{ n: number }>("select count(*)::int n from agent_actions where kind = 'send_email'")).rows[0]!.n).toBe(1);
+    expect(await sendStatusOf(db, draftId)).toEqual({ state: "sent", error: null });
   });
 
   it("stops at two emails per lead per day", async () => {
