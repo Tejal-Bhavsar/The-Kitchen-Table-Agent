@@ -41,6 +41,20 @@ export interface Contact {
   properties: Record<string, string | null>;
 }
 
+export interface MeetingSlot {
+  startMillisUtc: number;
+  endMillisUtc: number;
+}
+
+export interface MeetingBooking {
+  start: string;
+  end: string;
+  contactId: string | null;
+  /** Empty when HubSpot booked "offline" (no calendar connected): the rep is notified instead. */
+  calendarEventId: string;
+  isOffline: boolean;
+}
+
 export interface HubSpotClientOptions {
   token: string;
   fields: FieldAllowlist;
@@ -87,6 +101,54 @@ export class HubSpotClient {
     if (blocked.length > 0) throw new HubSpotError("blocked", `Not allowed to write: ${blocked.sort().join(", ")}`);
     if (Object.keys(properties).length === 0) throw new HubSpotError("invalid", "Nothing to write");
     await this.request("PATCH", `/crm/v3/objects/contacts/${contactId}`, { properties });
+  }
+
+  /**
+   * Open meeting times on a rep's HubSpot meeting link (D-039, D-052).
+   * GET /scheduler/v3/meetings/meeting-links/book/availability-page/{slug}
+   * Slots sit under linkAvailability.linkAvailabilityByDuration[<ms>].availabilities.
+   */
+  async meetingSlots(slug: string, timezone: string, durationMs = 30 * 60 * 1000): Promise<MeetingSlot[]> {
+    assertSlug(slug);
+    const body = await this.request<{
+      linkAvailability?: { linkAvailabilityByDuration?: Record<string, { availabilities?: Array<{ startMillisUtc: number; endMillisUtc: number }> }> };
+    }>("GET", `/scheduler/v3/meetings/meeting-links/book/availability-page/${slug}?timezone=${encodeURIComponent(timezone)}`);
+    const byDuration = body.linkAvailability?.linkAvailabilityByDuration ?? {};
+    const list = byDuration[String(durationMs)]?.availabilities ?? Object.values(byDuration)[0]?.availabilities ?? [];
+    return list
+      .filter((a) => Number.isFinite(a.startMillisUtc) && Number.isFinite(a.endMillisUtc))
+      .map((a) => ({ startMillisUtc: a.startMillisUtc, endMillisUtc: a.endMillisUtc }))
+      .sort((a, b) => a.startMillisUtc - b.startMillisUtc);
+  }
+
+  /** Book a time on the meeting link for this person. POST /scheduler/v3/meetings/meeting-links/book */
+  async bookMeeting(input: { slug: string; timezone: string; firstName: string; lastName: string; email: string; startMillisUtc: number; durationMs: number }): Promise<MeetingBooking> {
+    assertSlug(input.slug);
+    const body = await this.request<{ start?: string; end?: string; contactId?: string; calendarEventId?: string; isOffline?: boolean }>(
+      "POST",
+      `/scheduler/v3/meetings/meeting-links/book?timezone=${encodeURIComponent(input.timezone)}`,
+      {
+        slug: input.slug,
+        firstName: input.firstName,
+        lastName: input.lastName,
+        email: input.email,
+        startTime: input.startMillisUtc,
+        duration: input.durationMs,
+        timezone: input.timezone,
+        locale: "en-us",
+        guestEmails: [],
+        formFields: [],
+        legalConsentResponses: [],
+        likelyAvailableUserIds: [],
+      },
+    );
+    return {
+      start: body.start ?? new Date(input.startMillisUtc).toISOString(),
+      end: body.end ?? new Date(input.startMillisUtc + input.durationMs).toISOString(),
+      contactId: body.contactId ?? null,
+      calendarEventId: body.calendarEventId ?? "",
+      isOffline: body.isOffline ?? false,
+    };
   }
 
   /** Setup only: create our property group and custom fields. Safe to run again. */
@@ -142,6 +204,12 @@ export class HubSpotClient {
 
 /** The path without its query string: the property list is long and adds nothing to a log. */
 const requestLabel = (method: string, path: string) => `${method} ${path.split("?")[0]}`;
+
+const SLUG = /^[a-z0-9][a-z0-9-]{0,99}$/i;
+function assertSlug(slug: string) {
+  // The slug goes into a URL path: letters, digits and dashes only.
+  if (!SLUG.test(slug)) throw new HubSpotError("invalid", "A meeting link slug is letters, digits and dashes");
+}
 
 function assertContactId(id: string) {
   // Digits only: the id goes into a URL path, so nothing else may get through.

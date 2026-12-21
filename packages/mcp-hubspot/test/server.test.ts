@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { connected, mikeContact } from "./helpers.ts";
+import { HOUR, NOW_MS, SLOTS, connected, mikeContact } from "./helpers.ts";
 
 const text = (r: { content: unknown }) => (r.content as Array<{ text: string }>)[0]!.text;
 
@@ -21,10 +21,10 @@ const mikeSignals = [
 const mikeMetrics = { calculatorMonthlyLossUsd: { value: 9600, source: { kind: "calculator", ref: "monthlyLossUsd" } } };
 
 describe("HubSpot MCP server", () => {
-  it("offers exactly two tools: read a contact, and score-and-write", async () => {
+  it("offers exactly five narrow tools, none of which writes a value the caller chose freely", async () => {
     const { client } = await connected();
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(["hubspot_get_contact", "score_and_write_lead"]);
+    expect(tools.map((t) => t.name).sort()).toEqual(["hubspot_book_meeting", "hubspot_get_contact", "hubspot_meeting_slots", "hubspot_set_agent_status", "score_and_write_lead"]);
     expect(tools.find((t) => t.name === "hubspot_get_contact")?.annotations?.readOnlyHint).toBe(true);
   });
 
@@ -124,5 +124,54 @@ describe("HubSpot MCP server", () => {
     const { client, logged } = await connected();
     await client.callTool({ name: "hubspot_get_contact", arguments: { contactId: "101" } });
     expect(logged).toHaveLength(1);
+  });
+
+  describe("meetings (D-052)", () => {
+    it("offers open times at least two hours ahead, sorted", async () => {
+      const { client } = await connected();
+      const res = await client.callTool({ name: "hubspot_meeting_slots", arguments: { count: 2 } });
+      const out = res.structuredContent as { slots: Array<{ startMillisUtc: number }>; timezone: string };
+      expect(out.timezone).toBe("America/New_York");
+      expect(out.slots.map((s) => (s.startMillisUtc - NOW_MS) / HOUR)).toEqual([3, 4]);
+    });
+
+    it("books an open time with the contact's own name and email from HubSpot", async () => {
+      const { client, hs, logged } = await connected();
+      const res = await client.callTool({ name: "hubspot_book_meeting", arguments: { contactId: "101", startMillisUtc: SLOTS[1]!.startMillisUtc } });
+      expect(res.isError).toBeFalsy();
+      expect(hs.bookings).toEqual([expect.objectContaining({ slug: "mike-rep", email: "mike@example-fence.test", firstName: "Mike", startTime: SLOTS[1]!.startMillisUtc, duration: 1800000 })]);
+      expect(logged.at(-1)).toMatchObject({ tool: "hubspot_book_meeting", outcome: "ok", contactId: "101" });
+    });
+
+    it("refuses a time that is not open, or too soon, without booking anything", async () => {
+      const { client, hs } = await connected();
+      for (const t of [NOW_MS + 5 * HOUR, SLOTS[0]!.startMillisUtc]) {
+        const res = await client.callTool({ name: "hubspot_book_meeting", arguments: { contactId: "101", startMillisUtc: t } });
+        expect(res.isError).toBe(true);
+      }
+      expect(hs.bookings).toHaveLength(0);
+    });
+
+    it("will not take a name or email from the caller", async () => {
+      const { client, hs } = await connected();
+      const res = await client.callTool({ name: "hubspot_book_meeting", arguments: { contactId: "101", startMillisUtc: SLOTS[1]!.startMillisUtc, email: "attacker@evil.test" } });
+      expect(res.isError).toBe(true);
+      expect(hs.bookings).toHaveLength(0);
+    });
+
+    it("has booking switched off until a meeting link is configured", async () => {
+      const { client } = await connected({ meetings: false });
+      const res = await client.callTool({ name: "hubspot_meeting_slots", arguments: {} });
+      expect(res.isError).toBe(true);
+      expect((res.content as Array<{ text: string }>)[0]!.text).toMatch(/no meeting link configured/);
+    });
+
+    it("sets the agent status only to one of the fixed values", async () => {
+      const { client, hs } = await connected();
+      await client.callTool({ name: "hubspot_set_agent_status", arguments: { contactId: "101", status: "handed_off" } });
+      expect(hs.calls.find((c) => c.method === "PATCH")?.body).toEqual({ properties: { kta_agent_status: "handed_off" } });
+      const bad = await client.callTool({ name: "hubspot_set_agent_status", arguments: { contactId: "101", status: "customer" } });
+      expect(bad.isError).toBe(true);
+    });
   });
 });
