@@ -31,3 +31,4 @@ export * from "./conversation/eval-conversations.ts";
 export * from "./intake/calculator-form.ts";
 export * from "./demo-email.ts";
 export * from "./reply/tone-judge.ts";
+export * from "./dashboard/metrics.ts";
