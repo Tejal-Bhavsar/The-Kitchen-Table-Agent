@@ -1,0 +1,66 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { FOOTER, MEETING_TOKEN, type DraftPayload } from "@kta/worker";
+import { isSignedIn } from "../../../lib/inbox-auth";
+import { lazyDb, sendDeps } from "../../../lib/server";
+import { approve, reject } from "../actions";
+
+export default async function DraftPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ note?: string }> }) {
+  if (!(await isSignedIn())) redirect("/inbox");
+  const { id } = await params;
+  const { note } = await searchParams;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) redirect("/inbox");
+  const { rows } = await lazyDb.query<{ status: string; payload: DraftPayload; error: string | null; cost_usd: string | null; model: string | null }>(
+    "select status, payload, error, cost_usd::text, model from agent_actions where id = $1 and kind = 'draft_reply'",
+    [id],
+  );
+  const d = rows[0];
+  if (!d) redirect("/inbox");
+  const p = d.payload;
+  const send = sendDeps();
+  const open = d.status === "pending_approval" || d.status === "blocked_by_guardrail";
+  const body = p.edits?.body ?? p.body;
+
+  return (
+    <>
+      <p><Link href="/inbox">← All drafts</Link></p>
+      {note ? <p className="note">{note}</p> : null}
+      <h2 style={{ marginBottom: 4 }}>{p.firstName} · {p.company}</h2>
+      <div className="label">Tier {p.tier} · fit {p.fit} · intent {p.intent} · reply type: {p.action} · status: {d.status.replace(/_/g, " ")}{d.model ? ` · ${d.model}, $${Number(d.cost_usd ?? 0).toFixed(4)}` : ""}</div>
+
+      <div className="card">
+        <strong>Why this score</strong>
+        <ul>{p.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+        <div className="label">Ask about: {p.unknownFacts.join(", ") || "nothing"}</div>
+      </div>
+
+      {p.checks.problems.length ? (
+        <div className="card">
+          <strong>Blocked by the checks. Fix these before sending:</strong>
+          <ul className="problems">{p.checks.problems.map((x) => <li key={x}>{x}</li>)}</ul>
+        </div>
+      ) : null}
+
+      {open ? (
+        <form action={approve} className="card">
+          <input type="hidden" name="id" value={id} />
+          <label>Subject<input type="text" name="subject" defaultValue={p.subject} maxLength={200} /></label>
+          <p className="label">The email goes to the demo inbox, never to {p.contactEmail}. {MEETING_TOKEN} becomes the meeting-time line. The footer below is added automatically. Your edits are checked again and kept as eval data.</p>
+          <label>Body<textarea name="body" defaultValue={body} /></label>
+          <pre>{FOOTER}</pre>
+          <p><button type="submit" disabled={!send}>Approve and send</button>{!send ? <span className="label"> Sending is not set up yet.</span> : null}</p>
+        </form>
+      ) : (
+        <div className="card"><strong>{p.edits?.subject ?? p.subject}</strong><pre>{body}</pre></div>
+      )}
+
+      {open ? (
+        <form action={reject} className="card">
+          <input type="hidden" name="id" value={id} />
+          <label>Reject with a reason (kept as eval data)<input type="text" name="reason" maxLength={300} /></label>
+          <p><button className="secondary" type="submit">Reject</button></p>
+        </form>
+      ) : null}
+    </>
+  );
+}

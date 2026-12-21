@@ -1,11 +1,13 @@
 import "server-only";
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { parseCalculatorConfig } from "@kta/core";
+import { parseCalculatorConfig, parseProductFacts, type ProductFacts } from "@kta/core";
 import {
   buildHubSpotServer,
   connectMcpClient,
   createClaudeFactModel,
+  createClaudeReplyModel,
+  createResendSender,
   createFunctions,
   createMcpContactReader,
   createPostgresDb,
@@ -14,6 +16,8 @@ import {
   safeFetcher,
   type ContactReader,
   type Db,
+  type Guardrails,
+  type SendDeps,
 } from "@kta/worker";
 import type { Client } from "@modelcontextprotocol/client";
 
@@ -95,23 +99,51 @@ function dailyBudgetUsd(): number {
   return Number.isFinite(n) && n >= 0 ? n : 5;
 }
 
+/** Read at call time, so flipping a switch in Vercel takes effect on the next run (D-010). */
+export const guardrails: Guardrails = {
+  killSwitchOn: () => process.env.AGENT_KILL_SWITCH === "on",
+  get dailyBudgetUsd() {
+    return dailyBudgetUsd();
+  },
+};
+
+/** Approval mode is on unless it is exactly "off" (D-010): a typo keeps a person in the loop. */
+export const approvalMode = (): "on" | "off" => (process.env.APPROVAL_MODE === "off" ? "off" : "on");
+
+let facts: ProductFacts | undefined;
+export function productFacts(): ProductFacts {
+  facts ??= parseProductFacts(readFileSync(path.join(repoRoot, "config", "product-facts.yaml"), "utf8"));
+  return facts;
+}
+
+/** Sending is configured only with a Resend key; the demo sends only to DEMO_INBOX (D-048). */
+export function sendDeps(): SendDeps | undefined {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return undefined;
+  return {
+    sender: createResendSender({ apiKey: key, from: process.env.EMAIL_FROM || "Kitchen Table Agent <onboarding@resend.dev>" }),
+    demoInbox: process.env.DEMO_INBOX || undefined,
+  };
+}
+
 export function workerFunctions() {
   const apiKey = process.env.ANTHROPIC_API_KEY;
+  const send = sendDeps();
   return createFunctions({
     db: lazyDb,
     contacts: contactReader,
     enrich: {
       fetcher: safeFetcher,
       model: apiKey ? createClaudeFactModel({ apiKey }) : null,
-      // Read at call time, so flipping the switch in Vercel takes effect on the next run.
-      guardrails: {
-        killSwitchOn: () => process.env.AGENT_KILL_SWITCH === "on",
-        get dailyBudgetUsd() {
-          return dailyBudgetUsd();
-        },
-      },
+      guardrails,
       mcp: mcpClient,
       calculatorConfig: parseCalculatorConfig(readFileSync(path.join(repoRoot, "config", "calculator.yaml"), "utf8")),
+      reply: {
+        model: apiKey ? createClaudeReplyModel({ apiKey }) : null,
+        productFacts: productFacts(),
+        approvalMode,
+        ...(send ? { send } : {}),
+      },
     },
   });
 }

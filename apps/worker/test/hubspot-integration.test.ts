@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
@@ -94,10 +95,12 @@ describe("step 4 + step 5 together", () => {
 describe("migrate", () => {
   it("applies every migration once and records it, so a re-run does nothing", async () => {
     const db = new PGlite({ extensions: { pgcrypto } });
-    expect(await migrate(db, migrationsDir)).toEqual(["001_init.sql", "002_mcp_tool_calls.sql"]);
+    const all = readdirSync(migrationsDir).filter((f) => f.endsWith(".sql")).sort();
+    expect(all.length).toBeGreaterThanOrEqual(3);
+    expect(await migrate(db, migrationsDir)).toEqual(all);
     expect(await migrate(db, migrationsDir)).toEqual([]);
     const { rows } = await db.query<{ name: string }>("select name from schema_migrations order by name");
-    expect(rows.map((r) => r.name)).toEqual(["001_init.sql", "002_mcp_tool_calls.sql"]);
+    expect(rows.map((r) => r.name)).toEqual(all);
   });
 });
 

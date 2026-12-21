@@ -19,7 +19,14 @@ export interface ModelUsage {
   cacheWriteTokens: number;
 }
 
-export function costUsd(u: ModelUsage, prices = HAIKU_PRICES): number {
+export interface Prices {
+  inputPerM: number;
+  outputPerM: number;
+  cacheReadPerM: number;
+  cacheWritePerM: number;
+}
+
+export function costUsd(u: ModelUsage, prices: Prices = HAIKU_PRICES): number {
   const usd =
     (u.inputTokens * prices.inputPerM +
       u.outputTokens * prices.outputPerM +

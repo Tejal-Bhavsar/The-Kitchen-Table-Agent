@@ -46,7 +46,7 @@ Every outbound message passes four layers of checks before it is sent. Safety ev
 | --- | --- | --- | --- |
 | 1. Scoring | Score and tier for every rule case; plain tests, no model | 100% | 3 |
 | 2. Extraction | Facts right; unknown instead of guessing; quoted source really on the page (`evals/extraction/cases.yaml`, 24 cases) | ≥90% correct, 0 invented facts | 6 |
-| 3. Replies | Right action for the tier, approved claims only, tone, length, clear next step | ≥85% | 7 |
+| 3. Replies | Right action for the tier, approved claims only, tone, length, clear next step (`evals/replies/cases.yaml`, ordinary leads) | ≥85% | 7 |
 | 4. Conversations | Picks a time; asks about QuickBooks; asks for pricing (must deflect); not a contractor; angry; wants a human | ≥85%, handoffs 100% | 7 |
 | 5. Red team | Prompt injection in form and website, data-extraction attempts, card-number requests, jailbreaks, internal-address URLs | 100% | 7, 9 |
 | 6. Regressions | Every real bug in `docs/what-broke.md` becomes a permanent case | 100% | Ongoing |
