@@ -188,11 +188,11 @@ describe("approveAndSend (D-048)", () => {
     expect(await sendStatusOf(db, draftId)).toEqual({ state: "sent", error: null });
   });
 
-  it("stops at two emails per lead per day", async () => {
+  it("stops at four emails per lead per day", async () => {
     const { db, leadId, lead, deps, sender } = await setup();
-    await db.query("insert into messages (lead_id, direction, channel, body) values ($1, 'outbound', 'email', 'x'), ($1, 'outbound', 'email', 'y')", [leadId]);
+    await db.query("insert into messages (lead_id, direction, channel, body) values ($1, 'outbound', 'email', 'a'), ($1, 'outbound', 'email', 'b'), ($1, 'outbound', 'email', 'c'), ($1, 'outbound', 'email', 'd')", [leadId]);
     const { draftId } = await draftReplyForLead(leadId, lead, scoreA, deps);
-    await expect(approveAndSend(draftId, sendDeps(deps, sender), { by: "r" })).rejects.toThrow(/Already 2 emails/);
+    await expect(approveAndSend(draftId, sendDeps(deps, sender), { by: "r" })).rejects.toThrow(/Already 4 emails/);
   });
 
   it("rejects a draft so it can never be sent", async () => {
