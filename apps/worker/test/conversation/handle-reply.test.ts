@@ -196,6 +196,18 @@ describe("handleInboundReply (D-051, D-052)", () => {
     expect(m.statuses).toEqual(["active"]);
   });
 
+  it("processes the same reply once when it is submitted twice in a row", async () => {
+    const c = classifier({ intent: "pricing_question" });
+    const { db, leadId, deps } = await conversation({ classifier: c });
+    const a = await handleInboundReply(leadId, "How much is it?", deps);
+    const b = await handleInboundReply(leadId, "How much is it?", deps);
+    expect(b).toMatchObject({ duplicate: true, messageId: a.messageId });
+    expect(c.calls).toBe(1);
+    expect(await draftStatus(db, a.draftId!)).toBe("pending_approval");
+    const n = await db.query<{ n: number }>("select count(*)::int n from messages where direction = 'inbound'");
+    expect(n.rows[0]!.n).toBe(1);
+  });
+
   it("stores every inbound reply, in order", async () => {
     const { db, leadId, deps } = await conversation({ classifier: classifier({ intent: "other" }) });
     await handleInboundReply(leadId, "Thanks!", deps);

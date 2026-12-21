@@ -25,6 +25,8 @@ export interface ConversationDeps {
 }
 
 export interface ReplyOutcome {
+  /** True when the same reply was already processed moments ago (a double click): nothing new was done. */
+  duplicate?: boolean;
   messageId: string;
   decision: Decision;
   classification: Classification | null;
@@ -39,6 +41,14 @@ export async function handleInboundReply(leadId: string, text: string, deps: Con
   // Signals come from what they actually wrote; what we store and show models has card numbers removed.
   const rules = ruleSignals(original);
   const body = redactSensitive(original);
+  // The same reply twice within two minutes is a double click or a resend: process it once.
+  const repeat = await db.query<{ id: string }>(
+    "select id from messages where lead_id = $1 and direction = 'inbound' and body = $2 and occurred_at > now() - interval '2 minutes' limit 1",
+    [leadId, body],
+  );
+  if (repeat.rows[0]) {
+    return { duplicate: true, messageId: repeat.rows[0].id, decision: { kind: "needs_person", reason: "Same reply already processed" }, classification: null };
+  }
   const msg = await db.query<{ id: string }>("insert into messages (lead_id, direction, channel, body) values ($1, 'inbound', 'email', $2) returning id", [leadId, body]);
   const messageId = msg.rows[0]!.id;
 

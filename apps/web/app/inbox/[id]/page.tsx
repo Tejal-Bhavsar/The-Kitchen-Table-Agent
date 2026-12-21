@@ -86,7 +86,7 @@ export default async function DraftPage({ params, searchParams }: { params: Prom
             <input type="hidden" name="leadId" value={d.lead_id} />
             <input type="hidden" name="from" value={id} />
             <label>The contractor replied (demo: paste their email here)<textarea name="reply" style={{ minHeight: 100 }} required maxLength={10000} /></label>
-            <p><button className="secondary" type="submit">Process reply</button></p>
+            <p><button className="secondary" type="submit">Process reply</button> <span className="label">Takes a few seconds. Clicking twice is safe: the same reply is processed once.</span></p>
           </form>
         ) : null}
       </div>
