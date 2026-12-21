@@ -385,6 +385,24 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 - **Rejected:** a BI tool or hosted dashboard (another account, and data leaving our database); putting the dashboard behind the inbox password (interviewers should see it without a login); a charting library (a few bars do not need one).
 - **Say it:** "One page shows the agent is fast, cheap and safe: drafts in about 7 seconds, about a cent a lead, and every attack stopped. It's public because it only ever shows counts."
 
+## D-064 · A fictional contractor website, hosted with the app, for the live demo
+- **Why:** every test lead scored C because its website was fake and could not be read, so the demo could not show the real story (research, Tier A, real times). `/demo-sites/buckeye-fence` is a three-page fictional fence company (six crews, Columbus Ohio, not a franchise, spreadsheets today), labelled as made up in its footer and hidden from search. The agent reads it like any site, through the safe fetcher; checked with the real model before shipping: every fact found with a quote, fit 85, intent 50, Tier A.
+- **Trade-off:** the demo reads a site I wrote, so it shows the pipeline works, not how well it reads messy real sites; eval suite 2 (24 varied fake sites) covers that.
+- **Rejected:** a real contractor's website (real people's data in a demo); faking the facts in the form (would skip the part worth showing).
+- **Say it:** "The fence company is fictional, but the agent reads its website for real, through the same safe fetcher, and finds six crews, Ohio and spreadsheets, each with a quote."
+
+## D-065 · One command says whether the demo will work
+- **Why:** a live demo depends on a dozen switches and services. `pnpm --filter @kta/worker demo:check` checks the live site, `/api/status` (booleans only: database, webhooks, keys present, email, booking, form, inbox, approval mode, kill switch), the demo pages, open meeting times in the next week, today's budget and the latest evals, and prints green or red. Nothing secret is printed or exposed.
+- **Trade-off:** `/api/status` is public and says which features are on; it never says a key, an address or a count.
+- **Rejected:** a manual checklist (easy to skip under nerves); a status page behind the inbox password (the check runs from a laptop without signing in).
+- **Say it:** "Before a demo I run one command. If anything is red, I know before the interviewer does."
+
+## D-066 · The roadmap owns the weak spot: it converts demand, it doesn't create it
+- **Why:** a signal engine (permit and business filings, review spikes, hiring, new locations) would feed new accounts into the same facts, rules and safety. Because nobody asked to hear from us, signal-found accounts become a rep brief in HubSpot, not an automatic email. The slide also lists the smaller next steps and what I would not build.
+- **Trade-off:** none of it is built; it is a plan, shown as one.
+- **Rejected:** building a scraper now (licensed data, compliance and weeks of tuning, D-002); cold email from scraped lists (consent and brand risk).
+- **Say it:** "This converts demand you already have. The next step creates it, reusing every tested part, with a rep deciding who to contact."
+
 ---
 
 ## Template for new decisions
@@ -409,6 +427,7 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 ## Changelog
 | Date | Change |
 | --- | --- |
+| 2026-12-21 | Step 11 done: fictional contractor site the agent reads for real (Tier A, fit 85, intent 50), `docs/demo.md` 3-minute script with the trick-the-agent moment and backups, `demo:check` with `/api/status`, `/roadmap` slide, README for Builder Prime, `docs/interview-notes.md`; D-064 to D-066 |
 | 2026-12-21 | Step 10 done: public `/dashboard` (counts only) with speed, leads, safety and cost from one tested query file; live numbers: draft ready in a median 7.4 s, every lead within 60 s, about $0.01 a lead; D-063 |
 | 2026-12-21 | Step 9 done: red team as data (54 code-layer attacks plus 7 MCP attacks, all stopped after fixing 14 that got through), text normalized before every check, guardrail tests at every entry point (found and fixed an approval-off crash), suite 6 maps all 27 what-broke entries to their guards, tone judge with a labelling page and calibration (18 of 20 bar), model evals in CI, `docs/red-team.md`; 479 tests; D-059 to D-062 |
 | 2026-12-21 | Step 8 done: `/calculator` page with live results and an assumption slider; the form creates a HubSpot contact with form fields only, and the existing pipeline drafts the reply; consent required, no email collected, bot trap, form token, per-address and daily limits, every try logged; real run: form → HubSpot contact → lead → score → draft in the inbox; D-055 to D-058 |
