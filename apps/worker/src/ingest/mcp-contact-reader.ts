@@ -53,6 +53,7 @@ export function contactToSubmission(id: string, p: Record<string, string | null>
   if (p.phone) out.phone = p.phone;
   // HubSpot often stores websites without a scheme ("example.com").
   if (p.website) out.companyWebsite = /^https?:\/\//i.test(p.website) ? p.website : `https://${p.website}`;
+  if (p.kta_wants_walkthrough === "true") out.wantsWalkthrough = true;
   if (p.kta_calculator_json) {
     try {
       out.calculator = JSON.parse(p.kta_calculator_json);

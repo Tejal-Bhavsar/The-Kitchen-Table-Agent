@@ -170,6 +170,7 @@ export function signalsFromSubmission(s: LeadSubmission): Signal[] {
   const signals: Signal[] = [];
   if (s.calculator) signals.push({ type: "calculator_completed", occurredAt: s.submittedAt, source: { kind: "calculator", ref: "submission" } });
   if (s.source === "demo_form") signals.push({ type: "demo_requested", occurredAt: s.submittedAt, source: { kind: "form", ref: "source" } });
+  else if (s.wantsWalkthrough) signals.push({ type: "demo_requested", occurredAt: s.submittedAt, source: { kind: "form", ref: "wantsWalkthrough" } });
   return signals;
 }
 
