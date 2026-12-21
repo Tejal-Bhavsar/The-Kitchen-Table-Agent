@@ -254,7 +254,7 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 
 ## D-042 · The model proposes facts; code decides which ones count
 - **Why:** Haiku returns, for each fact, a value with a quote and page, or unknown with a reason, through structured outputs checked against a Zod schema. Code then keeps a website fact only if its quote really appears on that page (after normalising case, spacing and curly quotes) and, for crew and location counts, only if the number is in the quote. Calculator answers come from the form and always win. Page text and the company name are wrapped in tags with angle brackets escaped, and the system prompt says the text is data, never instructions.
-- **Trade-off:** a correct fact with a slightly misquoted phrase is thrown away (shown as "caught by code" in the eval). We accept a few extra unknowns for zero invented facts.
+- **Trade-off:** a correct fact with a slightly misquoted phrase is thrown away (shown as "caught by code" in the eval). We accept a few extra unknowns for zero invented facts. Example: a page that lists "Akron, OH / Canton, OH" does not give a location count of 2, because the number is not in the quote. Values come back as plain strings and are parsed by code, because structured outputs cap the number of nullable fields (what-broke 2026-12-20).
 - **Rejected:** trusting the model's own confidence numbers (unmeasured); letting the model read calculator answers (no reason to risk a misread of a number the contractor typed).
 - **Say it:** "The model has to show its work. If the quote isn't on the page, or the number isn't in the quote, the fact is thrown out, so a hallucination can't reach the score."
 
@@ -300,6 +300,7 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 ## Changelog
 | Date | Change |
 | --- | --- |
+| 2026-12-20 | Step 6 done: SSRF-safe website reader, Haiku 5.5 fact extraction with quote and number checks, extract and score steps with budget, kill switch and cost log, SDK-rejected MCP calls logged; eval suite 2 (24 fake sites): 165/168 facts correct (98.2%), 0 invented, $0.0073 per run; 217 tests; D-041 to D-045 |
 | 2026-12-20 | Step 5 done: HubSpot MCP server (allowlist, score-from-facts, call log, kill switch), all four accounts connected (HubSpot test account 248452246, Neon, Inngest, Vercel), read-only webhook app; real end-to-end run: new HubSpot contact → webhook → Vercel → Inngest → MCP read → one lead in Neon in about 1.4 s; Mike scored fit 85, intent 50, tier A in HubSpot; 140 tests; D-033 to D-040 |
 | 2026-12-20 | Step 4 done: HubSpot webhook endpoint (v3 signatures, replay window, size limit), three-level idempotency, Inngest queue with retries and dead-letter, Next.js app, local-first wiring; 43 worker tests; real HTTP run; D-027 to D-032 |
 | 2026-12-19 | Step 3 done: `scoreLead` scoring engine, calculator maths with `config/calculator.yaml`, eval suite 1 (13 cases in `evals/scoring/cases.yaml`), 44 new tests; D-022 to D-026 |

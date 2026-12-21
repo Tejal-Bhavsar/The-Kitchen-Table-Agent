@@ -67,7 +67,7 @@ pnpm test        # database migration tests, then every package's tests
 
 ## Status
 
-Steps 1 to 5 done. **Next: step 6, fact extraction with Haiku** (see `docs/plan.md`). Live: https://the-kitchen-table-agent.vercel.app (Vercel) with Neon, Inngest Cloud and HubSpot test account 248452246; a new HubSpot contact becomes one lead in about 1.4 s. The agent reaches HubSpot only through `packages/mcp-hubspot` (allowlist `config/hubspot-fields.yaml`). The webhook app lives in `hubspot/` (built in developer account 246770693). Setup scripts: `pnpm --filter @kta/worker migrate | setup-hubspot | mcp`.
+Steps 1 to 6 done. **Next: step 7, reply and booking with Sonnet** (see `docs/plan.md`). Live: https://the-kitchen-table-agent.vercel.app with Neon, Inngest Cloud and HubSpot test account 248452246. A new HubSpot contact becomes a lead, its website is read safely (`apps/worker/src/extract/`), Haiku 5.5 proposes facts that code checks, the rules score it, and the score is written to HubSpot through `packages/mcp-hubspot`. Eval suite 2: `pnpm --filter @kta/worker eval:extraction` (real model, about $0.01). Setup scripts: `pnpm --filter @kta/worker migrate | setup-hubspot | mcp`.
 
 ## First-time setup on this Mac (do once)
 
