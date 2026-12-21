@@ -379,6 +379,12 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 - **Rejected:** model evals on every push (cost and noise); never in CI (a prompt change could ship untested).
 - **Say it:** "Code tests run on every push for free. The real-model evals run when someone changes what the model sees, for about fifteen cents."
 
+## D-063 · One public dashboard page, counts only, from one tested query file
+- **Why:** the demo needs proof the system works, visible in one place: speed (form to draft, and to sent with the person included), leads by day, tier and outcome, safety (blocked drafts and why, attacks run on every push, latest eval runs against their bars, form spam stopped) and cost (today against the budget, per lead, per day). Every number comes from `dashboardMetrics` in `apps/worker/src/dashboard/metrics.ts`, tested on a real Postgres; a test proves no name, company or email ever reaches it, so the page can be public for interviewers. Charts are server-rendered SVG with one series each, hover tooltips and a table view; status always has an icon and a word.
+- **Trade-off:** no filters or date picker (14 days fixed); seeded or replayed leads (form time over an hour before the lead) are left out of speed and counted in a note.
+- **Rejected:** a BI tool or hosted dashboard (another account, and data leaving our database); putting the dashboard behind the inbox password (interviewers should see it without a login); a charting library (a few bars do not need one).
+- **Say it:** "One page shows the agent is fast, cheap and safe: drafts in about 7 seconds, about a cent a lead, and every attack stopped. It's public because it only ever shows counts."
+
 ---
 
 ## Template for new decisions
@@ -403,6 +409,7 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 ## Changelog
 | Date | Change |
 | --- | --- |
+| 2026-12-21 | Step 10 done: public `/dashboard` (counts only) with speed, leads, safety and cost from one tested query file; live numbers: draft ready in a median 7.4 s, every lead within 60 s, about $0.01 a lead; D-063 |
 | 2026-12-21 | Step 9 done: red team as data (54 code-layer attacks plus 7 MCP attacks, all stopped after fixing 14 that got through), text normalized before every check, guardrail tests at every entry point (found and fixed an approval-off crash), suite 6 maps all 27 what-broke entries to their guards, tone judge with a labelling page and calibration (18 of 20 bar), model evals in CI, `docs/red-team.md`; 479 tests; D-059 to D-062 |
 | 2026-12-21 | Step 8 done: `/calculator` page with live results and an assumption slider; the form creates a HubSpot contact with form fields only, and the existing pipeline drafts the reply; consent required, no email collected, bot trap, form token, per-address and daily limits, every try logged; real run: form → HubSpot contact → lead → score → draft in the inbox; D-055 to D-058 |
 | 2026-12-21 | Step 7b done: conversations (rules first, Haiku classifies, code decides), handoffs and unsubscribes reach HubSpot `kta_agent_status`, real open times from the HubSpot meeting link, booking only when a person approves the confirmation, daily email limit; live demo: Dana (fake) replied, picked a time, a rep approved, HubSpot booked it and showed "Meeting booked"; eval suite 4: 92%, handoffs 9/9, attacks 5/5; 348 tests; D-051 to D-054 |
