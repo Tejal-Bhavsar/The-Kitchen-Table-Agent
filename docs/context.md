@@ -4,7 +4,7 @@ Background for anyone (or any Claude Code session) working on this repository. R
 
 ## The goal
 
-This project is the developer's showcase build for an interview loop at **Builder Prime** for the role of **AI GTM Engineer** (first in the seat, 100% remote US, $165K–$185K base + 10% bonus, start February or March 2027). It must be useful to Builder Prime, technically deep, safe, and explainable decision by decision in interviews.
+This project is the developer's demo showcase build for a **Builder Prime** for the role of **AI GTM Engineer** (first in the seat It must be useful to Builder Prime, technically deep, safe, and explainable decision by decision in interviews.
 
 ## Builder Prime
 
@@ -27,14 +27,6 @@ This project is the developer's showcase build for an interview loop at **Builde
 - Backlog named by the team: buying-intent signals or **lead scoring**, an **interactive tool for the website**, heat-map-driven website updates, list-building automation, **outreach to people who raise their hand**, **upgrades to the agent that answers after hours**.
 - "You build, Revenue Operations runs": builds get handed to RevOps to operate.
 
-## Interview loop
-
-1. Intro with Larry Warren (recruiter, 30 min).
-2. **Lindsey Hulet:** soft skills, culture, shaping a messy revenue problem with the people who feel it.
-3. **Jonathan Weinberg:** technical depth. Bring your best build and go deep.
-4. **Panel, Sean Huckstep and Ben Nettesheim:** real systems you shipped and how they held up.
-
-Prep guide tips: lead with a build (problem, design, what broke, who uses it); show revenue fluency; have a demo ready; **talk judgment, not just speed** (testing LLM output, protecting data, token costs, what not to build); know the customer; bring an idea.
 
 ## The key idea: two kinds of leads
 
