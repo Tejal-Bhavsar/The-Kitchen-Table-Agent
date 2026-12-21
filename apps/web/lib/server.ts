@@ -1,6 +1,7 @@
 import "server-only";
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { parse as parseYaml } from "yaml";
 import { parseCalculatorConfig, parseProductFacts, type CalculatorConfig, type ProductFacts } from "@kta/core";
 import {
   buildHubSpotServer,
@@ -212,3 +213,12 @@ export function toneSamples(): ToneSample[] {
   tone ??= loadToneSamples(path.join(repoRoot, "evals", "tone", "samples.yaml"));
   return tone;
 }
+
+/** Attack counts for the dashboard, read from the red-team suite itself (D-059). */
+export function redTeamCounts(): { codeLayer: number; mcp: number } {
+  const raw = parseYaml(readFileSync(path.join(repoRoot, "evals", "red-team", "cases.yaml"), "utf8")) as Record<string, unknown[]>;
+  const n = (k: string) => (Array.isArray(raw[k]) ? raw[k].length : 0);
+  return { codeLayer: n("draft") + n("reply_rules") + n("url"), mcp: n("mcp") };
+}
+
+export { dailyBudgetUsd };
