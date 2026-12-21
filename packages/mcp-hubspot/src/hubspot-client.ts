@@ -112,7 +112,11 @@ export class HubSpotClient {
     assertSlug(slug);
     const body = await this.request<{
       linkAvailability?: { linkAvailabilityByDuration?: Record<string, { availabilities?: Array<{ startMillisUtc: number; endMillisUtc: number }> }> };
-    }>("GET", `/scheduler/v3/meetings/meeting-links/book/availability-page/${slug}?timezone=${encodeURIComponent(timezone)}`);
+    }>(
+      "GET",
+      // The slash inside "user/link" must be encoded: a raw slash gives 404 (checked against HubSpot, 2026-12-21).
+      `/scheduler/v3/meetings/meeting-links/book/availability-page/${encodeURIComponent(slug)}?timezone=${encodeURIComponent(timezone)}`,
+    );
     const byDuration = body.linkAvailability?.linkAvailabilityByDuration ?? {};
     const list = byDuration[String(durationMs)]?.availabilities ?? Object.values(byDuration)[0]?.availabilities ?? [];
     return list
@@ -205,10 +209,21 @@ export class HubSpotClient {
 /** The path without its query string: the property list is long and adds nothing to a log. */
 const requestLabel = (method: string, path: string) => `${method} ${path.split("?")[0]}`;
 
-const SLUG = /^[a-z0-9][a-z0-9-]{0,99}$/i;
+// "user" or "user/link-name", as HubSpot lists them. Letters, digits and dashes, at most one slash.
+const SLUG = /^[a-z0-9][a-z0-9-]{0,99}(\/[a-z0-9][a-z0-9-]{0,99})?$/i;
 function assertSlug(slug: string) {
-  // The slug goes into a URL path: letters, digits and dashes only.
-  if (!SLUG.test(slug)) throw new HubSpotError("invalid", "A meeting link slug is letters, digits and dashes");
+  if (!SLUG.test(slug)) throw new HubSpotError("invalid", "A meeting link slug is letters, digits and dashes, with at most one slash");
+}
+
+/**
+ * The slug from either the slug itself or the full meeting link someone pasted,
+ * e.g. https://meetings-na2.hubspot.com/jane/demo → "jane/demo".
+ */
+export function meetingSlugFrom(value: string): string {
+  const v = value.trim();
+  if (!/^https?:\/\//i.test(v)) return v.replace(/^\/+|\/+$/g, "");
+  const url = new URL(v);
+  return url.pathname.split("/").filter(Boolean).join("/");
 }
 
 function assertContactId(id: string) {

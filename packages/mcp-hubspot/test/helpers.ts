@@ -78,8 +78,8 @@ export const mikeContact = () => ({
 /** A connected MCP client and server, with a fake HubSpot behind it. */
 export const NOW_MS = Date.parse("2026-12-20T10:00:00Z");
 export const HOUR = 60 * 60 * 1000;
-/** Open slots: one too soon (1h ahead), then three fine ones. */
-export const SLOTS = [1, 3, 4, 26].map((h) => ({ startMillisUtc: NOW_MS + h * HOUR, endMillisUtc: NOW_MS + h * HOUR + HOUR / 2 }));
+/** Open slots: one too soon (1h ahead), two on the same day, then later days. */
+export const SLOTS = [1, 3, 4, 26, 27, 50].map((h) => ({ startMillisUtc: NOW_MS + h * HOUR, endMillisUtc: NOW_MS + h * HOUR + HOUR / 2 }));
 
 export async function connected(opts: { contacts?: Record<string, Record<string, string | null>>; killSwitch?: boolean; meetings?: boolean } = {}) {
   const hs = fakeHubSpot(opts.contacts ?? { "101": mikeContact() }, SLOTS);

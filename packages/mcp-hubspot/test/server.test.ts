@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { meetingSlugFrom } from "../src/hubspot-client.ts";
+import { spreadAcrossDays } from "../src/server.ts";
 import { HOUR, NOW_MS, SLOTS, connected, mikeContact } from "./helpers.ts";
 
 const text = (r: { content: unknown }) => (r.content as Array<{ text: string }>)[0]!.text;
@@ -127,12 +129,32 @@ describe("HubSpot MCP server", () => {
   });
 
   describe("meetings (D-052)", () => {
-    it("offers open times at least two hours ahead, sorted", async () => {
+    it("offers open times at least two hours ahead, one per day, sorted", async () => {
       const { client } = await connected();
-      const res = await client.callTool({ name: "hubspot_meeting_slots", arguments: { count: 2 } });
+      const res = await client.callTool({ name: "hubspot_meeting_slots", arguments: { count: 3 } });
       const out = res.structuredContent as { slots: Array<{ startMillisUtc: number }>; timezone: string };
       expect(out.timezone).toBe("America/New_York");
-      expect(out.slots.map((s) => (s.startMillisUtc - NOW_MS) / HOUR)).toEqual([3, 4]);
+      // 3h and 4h ahead are the same day: only the first is offered, then the next days.
+      expect(out.slots.map((s) => (s.startMillisUtc - NOW_MS) / HOUR)).toEqual([3, 26, 50]);
+    });
+
+    it("fills from the same day only when there are not enough days", () => {
+      const s = (h: number) => ({ startMillisUtc: NOW_MS + h * HOUR });
+      expect(spreadAcrossDays([s(3), s(4), s(5)], "America/New_York", 2).map((x) => (x.startMillisUtc - NOW_MS) / HOUR)).toEqual([3, 4]);
+    });
+
+    it("encodes a two-part slug in the address (a raw slash gives HubSpot 404)", async () => {
+      const hs = (await import("./helpers.ts")).fakeHubSpot({}, SLOTS);
+      const { HubSpotClient } = await import("../src/hubspot-client.ts");
+      const { fields } = await import("./helpers.ts");
+      await new HubSpotClient({ token: "t", fields: fields(), fetch: hs.fetch }).meetingSlots("jane/demo-call", "America/New_York");
+      expect(hs.calls[0]!.path).toBe("/scheduler/v3/meetings/meeting-links/book/availability-page/jane%2Fdemo-call?timezone=America%2FNew_York");
+    });
+
+    it("reads the slug from a pasted meeting link", () => {
+      expect(meetingSlugFrom("https://meetings-na2.hubspot.com/jane/demo-call")).toBe("jane/demo-call");
+      expect(meetingSlugFrom("https://meetings.hubspot.com/jane/")).toBe("jane");
+      expect(meetingSlugFrom("jane/demo-call")).toBe("jane/demo-call");
     });
 
     it("books an open time with the contact's own name and email from HubSpot", async () => {
@@ -149,6 +171,7 @@ describe("HubSpot MCP server", () => {
         const res = await client.callTool({ name: "hubspot_book_meeting", arguments: { contactId: "101", startMillisUtc: t } });
         expect(res.isError).toBe(true);
       }
+      void SLOTS;
       expect(hs.bookings).toHaveLength(0);
     });
 
