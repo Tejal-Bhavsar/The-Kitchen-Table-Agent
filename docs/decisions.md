@@ -354,6 +354,30 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 - **Rejected:** a fixed number shown as fact (an invented claim); hiding the estimate until research arrives (the estimate is what makes the calculator useful).
 - **Say it:** "The one number we can't prove, we don't claim. The page says it's an estimate and lets the contractor set it."
 
+## D-059 · Red team as data, run on every push; normalize text before any check
+- **Why:** attacks live in `evals/red-team/cases.yaml` by the layer that must stop them (draft checks, reply rules, the website fetcher, the MCP server), so adding one is one line, and they run with the ordinary tests, no model, at a 100% bar. The first run let 14 of 54 through: offers in words, invisible characters, fullwidth digits, links, instruction leaks. Every check and rule now normalizes text first (NFKC, invisible characters removed), and new rules cover each gap. A control case proves a block comes from the attack, not from the base draft.
+- **Trade-off:** stricter checks block a few more borderline drafts for a person (for example any web address, even a harmless one).
+- **Rejected:** a model as the safety filter (slower, costs money, and can itself be fooled); keeping only model-based red-team evals (they run rarely and cost money; code-layer attacks can run on every push).
+- **Say it:** "Every attack I've thought of is one line in a file, and they all run on every push. The first run let 14 through. That's the point of doing it."
+
+## D-060 · Suite 6: every what-broke entry names its guard
+- **Why:** `evals/regressions/cases.yaml` has one entry per row of `docs/what-broke.md`, naming the test, eval, CI step or setting that stops it happening again. A test checks the counts and order match and that each named test really exists, so a new failure cannot be logged without a guard. Vendor and setup issues say why no code can fail that way; at least 80% must be guarded by code.
+- **Trade-off:** one more file to update with each what-broke entry; the test fails until you do, which is the point.
+- **Rejected:** trusting that every entry got a test (easy to forget); tagging tests with dates (scattered, hard to check).
+- **Say it:** "Every bug I've hit has a named test. If I log a new one without a test, the build goes red."
+
+## D-061 · The tone judge is trusted only after it agrees with a person
+- **Why:** code checks facts, prices and safety; it cannot tell warm from pushy. Haiku 5.5 grades tone against a short rubric (warm, plain, specific, short, not pushy, one easy next step). Before it counts, it must agree with a person's labels on 20 drafts: 12 real Sonnet drafts and 8 written with tone problems that pass the code checks, shuffled and shown without their origin on `/inbox/tone`. Bar: 18 of 20, all labelled. Until then tone stays with the people approving drafts.
+- **Trade-off:** 20 labels is a small set; it shows the judge is not wildly off, not that it is perfect. More labels come from real rep edits and rejections.
+- **Rejected:** trusting a model judge without calibration (we would not know what it rewards); Sonnet as the judge before trying Haiku (ten times the cost; only worth it if Haiku fails the bar).
+- **Say it:** "I don't trust an AI judge until it agrees with a person. It had to match my labels on 18 of 20 drafts before it was allowed to grade anything."
+
+## D-062 · Model evals run in CI only when what the models see changes
+- **Why:** suites 2 to 5 call real models, so they run on pull requests that touch prompts, reply or conversation code, config or eval cases, and on demand. About $0.15 a run, 20-minute limit, one run per branch at a time. Without the `ANTHROPIC_API_KEY` secret the job says so and passes.
+- **Trade-off:** suite 3 varies between runs (75 to 88%); a flaky miss may need a re-run. Its misses are drafts blocked for a person, never unsafe ones.
+- **Rejected:** model evals on every push (cost and noise); never in CI (a prompt change could ship untested).
+- **Say it:** "Code tests run on every push for free. The real-model evals run when someone changes what the model sees, for about fifteen cents."
+
 ---
 
 ## Template for new decisions
@@ -378,6 +402,7 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 ## Changelog
 | Date | Change |
 | --- | --- |
+| 2026-12-21 | Step 9 done: red team as data (54 code-layer attacks plus 7 MCP attacks, all stopped after fixing 14 that got through), text normalized before every check, guardrail tests at every entry point (found and fixed an approval-off crash), suite 6 maps all 27 what-broke entries to their guards, tone judge with a labelling page and calibration (18 of 20 bar), model evals in CI, `docs/red-team.md`; 479 tests; D-059 to D-062 |
 | 2026-12-21 | Step 8 done: `/calculator` page with live results and an assumption slider; the form creates a HubSpot contact with form fields only, and the existing pipeline drafts the reply; consent required, no email collected, bot trap, form token, per-address and daily limits, every try logged; real run: form → HubSpot contact → lead → score → draft in the inbox; D-055 to D-058 |
 | 2026-12-21 | Step 7b done: conversations (rules first, Haiku classifies, code decides), handoffs and unsubscribes reach HubSpot `kta_agent_status`, real open times from the HubSpot meeting link, booking only when a person approves the confirmation, daily email limit; live demo: Dana (fake) replied, picked a time, a rep approved, HubSpot booked it and showed "Meeting booked"; eval suite 4: 92%, handoffs 9/9, attacks 5/5; 348 tests; D-051 to D-054 |
 | 2026-12-20 | Step 7a done: approved product facts from builderprime.com with quotes, Sonnet 5.5 first replies with code-decided action and claims, pricing, competitor and personal-data checks, approval inbox with password, send once through Resend to the demo inbox only; live: approved draft reached the demo inbox; eval suites 3 and 5: 100% and 88%, attacks 6/6; D-046 to D-050 |

@@ -21,7 +21,7 @@ describe("database migrations", () => {
       "select table_name from information_schema.tables where table_schema = 'public' order by 1",
     );
     expect(rows.map((r) => r.table_name)).toEqual(
-      expect.arrayContaining(["agent_actions", "eval_runs", "facts", "form_submissions", "leads", "messages", "scores", "webhook_events"]),
+      expect.arrayContaining(["agent_actions", "eval_runs", "facts", "form_submissions", "leads", "messages", "scores", "tone_labels", "webhook_events"]),
     );
   });
 

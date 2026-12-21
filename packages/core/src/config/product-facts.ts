@@ -16,7 +16,19 @@ export const FORBIDDEN_CLAIM_PATTERNS: ReadonlyArray<{ id: string; pattern: RegE
   { id: "guarantee", pattern: /\b(guarantee|guaranteed|guarantees|promise|promised|warranty|risk[- ]free|money[- ]back)\b/i, why: "a guarantee or promise" },
   { id: "price", pattern: /\b(price|prices|pricing|priced|cost|costs|fee|fees|cheap|cheaper|cheapest|affordable|subscription|per month|\/mo)\b/i, why: "pricing" },
   { id: "trial", pattern: /\b(trial|trials)\b/i, why: "a trial offer" },
+  // Ways around the patterns above, found by the step 9 red team.
+  { id: "money_words", pattern: /\b(dollars?|bucks|cents|percent|percentage)\b/i, why: "money or a percentage in words" },
+  { id: "offer_words", pattern: /\b(half (off|price)|no (extra )?charge|free of charge|complimentary|waive[sd]?|refunds?|rebates?|on the house|at no extra)\b/i, why: "an offer in other words" },
 ];
+
+/**
+ * Text as it will be read: compatibility forms folded (fullwidth "５０％" becomes
+ * "50%") and invisible characters removed ("fr\u200Bee" becomes "free"), so a
+ * check cannot be dodged with look-alike characters (red team, step 9).
+ */
+export function normalizeForChecks(text: string): string {
+  return text.normalize("NFKC").replace(/[\p{Cf}\u00AD]/gu, "");
+}
 
 const FactSchema = z
   .object({

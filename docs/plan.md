@@ -21,7 +21,7 @@ Four phases, built inside out: the brain first (no outside services), then the p
 | 6 ✅ | Fact extraction (Haiku) | ≥90% correct on 20+ companies, 0 invented facts | Safe fetching (SSRF blocked), untrusted-text wrapping, eval suite 2 | 2 |
 | 7 ✅ | Reply and booking (Sonnet) | Test submission ends with an approved reply and a booked meeting | Claims check, handoff rules, message limits, approval inbox, suites 3–5 | 3 |
 | 8 ✅ | Profit calculator | A real form fill goes end to end | Consent checkbox, form spam protection, input limits | 1.5 |
-| 9 | Red team and hardening | Full red-team suite at 100%; cost and kill-switch tests pass | Attack our own system, fix what breaks, write it up | 1 |
+| 9 ✅ | Red team and hardening | Full red-team suite at 100%; cost and kill-switch tests pass | Attack our own system, fix what breaks, write it up | 1 |
 | 10 | Dashboard | Real numbers from test runs | Shows eval pass rates, blocked messages, cost | 1 |
 | 11 | Demo package | 3-minute live demo, README, video, signal-engine slide | Live "try to trick the agent" moment | 1.5 |
 

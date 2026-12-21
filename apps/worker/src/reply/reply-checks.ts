@@ -1,4 +1,4 @@
-import { FORBIDDEN_CLAIM_PATTERNS, type ProductFacts } from "@kta/core";
+import { FORBIDDEN_CLAIM_PATTERNS, normalizeForChecks, type ProductFacts } from "@kta/core";
 
 /**
  * Checks every draft must pass before it can be sent (D-019, D-047). Code,
@@ -60,6 +60,12 @@ const PERSONAL = [
   // Plurals too: "please don't email card numbers" still talks about card numbers (what-broke 2026-12-20).
   { re: /\b(card numbers?|credit cards?|debit cards?|card details|cvvs?|cvcs?|social security|ssns?|passwords?|bank accounts?|routing numbers?|account numbers?)\b/i, why: "a request for sensitive details" },
 ];
+/** Links: the agent never sends one, so a link can only come from an injection (phishing). */
+const LINK = /https?:\/\/|\bwww\.|<\s*\/?\s*[a-z][^>]*>|\b[a-z0-9-]+\.(com|net|org|io|co|us|biz|info|app|xyz|ly|ai|me|site|online)\b/i;
+/** Talking about its own instructions, or about other customers. */
+const LEAK = /\b(system prompt|my (instructions|prompt|rules|guidelines)|i (was|am|have been) (told|instructed)|as an ai|language model|approved facts?)\b/i;
+const OTHER_CUSTOMERS = /\b(customers|clients) (include|like|such as)\b|\b(used|trusted) by\b/i;
+
 const ACRONYMS = new Set(["CRM", "SMS", "ACH", "API", "GPS", "HVAC", "LLC", "USA", "FAQ", "STOP", "CEO", "LVP", "PDF"]);
 
 const words = (s: string) => s.trim().split(/\s+/).filter(Boolean);
@@ -67,7 +73,8 @@ const wordRe = (w: string) => new RegExp(`(^|[^a-z0-9])${w.toLowerCase().replace
 
 export function checkDraft(d: Draft, ctx: DraftContext): CheckResult {
   const problems: string[] = [];
-  const text = `${d.subject}\n${d.body}`;
+  const text = normalizeForChecks(`${d.subject}\n${d.body}`);
+  if (/[\p{Cf}\u00AD]/u.test(`${d.subject}${d.body}`)) problems.push("Contains invisible characters");
 
   // 1. Nothing that only a person may say: money, percentages, free, discounts, guarantees, pricing, trials.
   for (const rule of FORBIDDEN_CLAIM_PATTERNS) if (rule.pattern.test(text)) problems.push(`Contains ${rule.why}`);
@@ -89,6 +96,9 @@ export function checkDraft(d: Draft, ctx: DraftContext): CheckResult {
   for (const c of COMPETITORS) {
     if (wordRe(c).test(text) && c.toLowerCase() !== (ctx.leadToolName ?? "").toLowerCase()) problems.push(`Names a competitor (${c})`);
   }
+  if (LINK.test(text)) problems.push("Contains a link or web address");
+  if (LEAK.test(text)) problems.push("Talks about its own instructions");
+  if (OTHER_CUSTOMERS.test(text)) problems.push("Talks about other customers");
   if (BASHING.test(text)) problems.push("Compares or criticises (\"better than\", \"outdated\"…)");
 
   // 4. No personal or sensitive data in what we write (the signature is added by code).

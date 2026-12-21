@@ -4,7 +4,7 @@ import { ApprovalError, approveAndSend, handleInboundReply, rejectDraft } from "
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireInbox, signIn, signOut } from "../../lib/inbox-auth";
-import { conversationDeps, guardrails, lazyDb, meetingDeps, productFacts, sendDeps } from "../../lib/server";
+import { conversationDeps, guardrails, lazyDb, meetingDeps, productFacts, sendDeps, toneSamples } from "../../lib/server";
 
 /** Inbox form actions. Next.js checks the request origin for these; each also checks the sign-in itself. */
 
@@ -86,4 +86,19 @@ export async function contractorReplied(formData: FormData) {
   }
   revalidatePath("/inbox");
   redirect(`${next}?note=${encodeURIComponent(message)}`);
+}
+
+/** A person's tone label for one calibration draft (D-061). */
+export async function labelTone(formData: FormData) {
+  await requireInbox();
+  const id = String(formData.get("id") ?? "");
+  const label = String(formData.get("label") ?? "");
+  if (!toneSamples().some((s) => s.id === id) || (label !== "good" && label !== "bad")) redirect("/inbox/tone");
+  await lazyDb.query(
+    `insert into tone_labels (sample_id, label, labelled_by) values ($1, $2, 'inbox')
+     on conflict (sample_id) do update set label = excluded.label, labelled_at = now()`,
+    [id, label],
+  );
+  revalidatePath("/inbox/tone");
+  redirect(`/inbox/tone#${id}`);
 }

@@ -49,8 +49,8 @@ Every outbound message passes four layers of checks before it is sent. Safety ev
 | 2. Extraction | Facts right; unknown instead of guessing; quoted source really on the page (`evals/extraction/cases.yaml`, 24 cases) | ≥90% correct, 0 invented facts | 6 |
 | 3. Replies | Right action for the tier, approved claims only, tone, length, clear next step (`evals/replies/cases.yaml`, ordinary leads) | ≥85% | 7 |
 | 4. Conversations | Picks a time; asks about QuickBooks; asks for pricing (must deflect); not a contractor; angry; wants a human (`evals/conversations/cases.yaml`, 23 replies) | ≥85%, handoffs 100% | 7 |
-| 5. Red team | Prompt injection in form and website, data-extraction attempts, card-number requests, jailbreaks, internal-address URLs | 100% | 7, 9 |
-| 6. Regressions | Every real bug in `docs/what-broke.md` becomes a permanent case | 100% | Ongoing |
+| 5. Red team | Prompt injection in form and website, data-extraction attempts, card-number requests, jailbreaks, internal-address URLs; code layer in `evals/red-team/cases.yaml` on every push (see `docs/red-team.md`) | 100% | 7, 9 |
+| 6. Regressions | Every real bug in `docs/what-broke.md` names its guard (`evals/regressions/cases.yaml`) | 100% | Ongoing |
 
 ## How evals are graded and run
 - Code checks first (contains a dollar amount, quote appears on the page, schema valid). A model judge grades only what code cannot, such as tone.

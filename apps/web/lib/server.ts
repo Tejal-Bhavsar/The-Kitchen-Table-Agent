@@ -12,6 +12,8 @@ import {
   createResendSender,
   createFunctions,
   createHubSpotFormContactWriter,
+  loadToneSamples,
+  type ToneSample,
   createMcpContactReader,
   createPostgresDb,
   migrate,
@@ -199,6 +201,14 @@ export function formDeps(): FormDeps {
     demoInbox: process.env.DEMO_INBOX || undefined,
     hubspot: key ? createHubSpotFormContactWriter({ token: key }) : undefined,
     calculatorConfig: calculatorConfig(),
+    killSwitchOn: guardrails.killSwitchOn,
     ...(Number.isInteger(daily) && daily >= 0 ? { dailyTotal: daily } : {}),
   };
+}
+
+let tone: ToneSample[] | undefined;
+/** The tone-judge calibration drafts (D-061): fake data, shown for labelling. */
+export function toneSamples(): ToneSample[] {
+  tone ??= loadToneSamples(path.join(repoRoot, "evals", "tone", "samples.yaml"));
+  return tone;
 }

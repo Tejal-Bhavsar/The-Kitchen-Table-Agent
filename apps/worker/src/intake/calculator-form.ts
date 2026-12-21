@@ -129,6 +129,8 @@ export interface FormDeps {
   hubspot: FormContactWriter | undefined;
   calculatorConfig: CalculatorConfig;
   dailyTotal?: number;
+  /** AGENT_KILL_SWITCH: "stop everything" includes new leads from the form (D-010). */
+  killSwitchOn?: () => boolean;
 }
 
 const fail = (status: 400 | 429 | 502 | 503, error: string, fields?: Record<string, string>): FormOutcome => ({
@@ -138,6 +140,7 @@ const fail = (status: 400 | 429 | 502 | 503, error: string, fields?: Record<stri
 
 export async function submitCalculatorForm(raw: unknown, ctx: { ip: string; nowMs: number }, deps: FormDeps): Promise<FormOutcome> {
   if (!deps.secret || !deps.demoInbox || !deps.hubspot) return fail(503, "The form is not switched on yet.");
+  if (deps.killSwitchOn?.()) return fail(503, "The demo is paused right now. The numbers above still work.");
   const { db, secret } = deps;
 
   const parsed = CalculatorFormSchema.safeParse(raw);

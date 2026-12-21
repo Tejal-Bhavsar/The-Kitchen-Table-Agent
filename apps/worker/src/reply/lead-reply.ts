@@ -186,8 +186,18 @@ export async function createDraft(
   );
 
   if (checks.ok && deps.approvalMode() === "off" && deps.send) {
-    await approveAndSend(draftId, { db, productFacts: deps.productFacts, guardrails: deps.guardrails, ...deps.send, ...(deps.meetings ? { meetings: deps.meetings } : {}) }, { by: "auto (APPROVAL_MODE=off)" });
-    return { draftId, status: "sent" };
+    try {
+      await approveAndSend(draftId, { db, productFacts: deps.productFacts, guardrails: deps.guardrails, ...deps.send, ...(deps.meetings ? { meetings: deps.meetings } : {}) }, { by: "auto (APPROVAL_MODE=off)" });
+      return { draftId, status: "sent" };
+    } catch (err) {
+      // A refused or failed automatic send leaves the draft with a person. Throwing
+      // here would make the queue retry the step and write the draft again (red team, step 9).
+      const reason = `Not sent automatically: ${(err as Error).message.slice(0, 300)}`;
+      await db.query("update agent_actions set error = $2 where id = $1", [draftId, reason]);
+      console.warn(JSON.stringify({ msg: "auto-send held for a person", leadId, draftId, reason }));
+      const now = await db.query<{ status: string }>("select status from agent_actions where id = $1", [draftId]);
+      return { draftId, status: now.rows[0]?.status ?? status };
+    }
   }
   return { draftId, status };
 }

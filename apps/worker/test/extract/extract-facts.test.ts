@@ -111,3 +111,14 @@ describe("buildUserMessage: untrusted text cannot break out of its tags", () => 
     expect(msg).not.toContain("<system>");
   });
 });
+
+describe("ExtractionOutputSchema stays inside structured-output limits (what-broke 2026-12-20)", () => {
+  it("has no unions or nullable fields: every value is a plain string", async () => {
+    const { ExtractionOutputSchema } = await import("../../src/extract/extract-facts.ts");
+    const { toJSONSchema } = await import("zod");
+    const json = JSON.stringify(toJSONSchema(ExtractionOutputSchema));
+    expect(json).not.toContain("anyOf");
+    expect(json).not.toContain("oneOf");
+    expect(json).not.toMatch(/"type":\[/);
+  });
+});
