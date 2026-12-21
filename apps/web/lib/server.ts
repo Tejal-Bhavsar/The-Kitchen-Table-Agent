@@ -7,6 +7,8 @@ import {
   connectMcpClient,
   createClaudeFactModel,
   createClaudeReplyModel,
+  createClaudeClassifier,
+  mcpMeetingDeps,
   createResendSender,
   createFunctions,
   createMcpContactReader,
@@ -16,7 +18,9 @@ import {
   safeFetcher,
   type ContactReader,
   type Db,
+  type ConversationDeps,
   type Guardrails,
+  type MeetingDeps,
   type SendDeps,
 } from "@kta/worker";
 import type { Client } from "@modelcontextprotocol/client";
@@ -126,6 +130,28 @@ export function sendDeps(): SendDeps | undefined {
   };
 }
 
+/** Meeting calls through the MCP server, once both HubSpot and a meeting link are configured. */
+export function meetingDeps(): MeetingDeps | undefined {
+  return process.env.HUBSPOT_SERVICE_KEY && process.env.HUBSPOT_MEETING_SLUG ? mcpMeetingDeps(mcpClient) : undefined;
+}
+
+/** Everything the conversation step needs (D-051). */
+export function conversationDeps(): ConversationDeps {
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const send = sendDeps();
+  const meetings = meetingDeps();
+  return {
+    db: lazyDb,
+    classifier: apiKey ? createClaudeClassifier({ apiKey }) : null,
+    replyModel: apiKey ? createClaudeReplyModel({ apiKey }) : null,
+    productFacts: productFacts(),
+    guardrails,
+    approvalMode,
+    ...(send ? { send } : {}),
+    ...(meetings ? { meetings } : {}),
+  };
+}
+
 export function workerFunctions() {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   const send = sendDeps();
@@ -143,6 +169,7 @@ export function workerFunctions() {
         productFacts: productFacts(),
         approvalMode,
         ...(send ? { send } : {}),
+        ...(meetingDeps() ? { meetings: meetingDeps()! } : {}),
       },
     },
   });
