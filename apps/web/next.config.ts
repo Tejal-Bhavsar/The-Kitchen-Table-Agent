@@ -13,7 +13,7 @@ const config: NextConfig = {
   // Every route, not only /api: the inbox builds the MCP server too, and without
   // hubspot-fields.yaml it failed silently (what-broke 2026-12-21).
   outputFileTracingIncludes: {
-    "/**": ["../../config/**/*.yaml", "../../db/migrations/*.sql"],
+    "/**": ["../../config/**/*.yaml", "../../db/migrations/*.sql", "../../evals/tone/samples.yaml"],
   },
   // Do not write AGENTS.md files into the repository on every dev start.
   agentRules: false,

@@ -35,7 +35,10 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
     <>
       <div className="bar">
         <span>Approval mode: <span className="pill">{approvalMode()}</span> · Email: <span className="pill">{sendDeps() ? "on" : "off"}</span> · Booking: <span className="pill">{meetingDeps() ? "on" : "off (no meeting link)"}</span> · {rows.filter((r) => r.status === "pending_approval" || r.status === "blocked_by_guardrail" || (r.status === "approved" && r.send_status !== "done")).length} waiting</span>
-        <form action={logout}><button className="secondary" type="submit">Sign out</button></form>
+        <span style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          <Link href="/inbox/tone">Label tone</Link>
+          <form action={logout}><button className="secondary" type="submit">Sign out</button></form>
+        </span>
       </div>
       {rows.length === 0 ? (
         <p>No drafts yet. A new HubSpot contact appears here a few seconds after it is created.</p>

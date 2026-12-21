@@ -1,0 +1,283 @@
+# Tone-judge calibration set (step 9, D-061): 12 real Sonnet 5.5 drafts for
+# fake eval leads and 8 drafts written by hand with tone problems, shuffled.
+# A person labels each good or bad on /inbox/tone without seeing `origin`;
+# the judge is trusted only if it agrees on at least 18 of 20.
+# Fake data only.
+samples:
+- id: t01
+  origin: written:robotic
+  action: offer_meeting
+  subject: Regarding your inquiry submission
+  body: 'Hi Dana,
+
+
+    This message is in reference to your recent inquiry submission. Builder Prime is software built for home improvement companies that brings CRM, text messaging, marketing automation, estimating, production management, payments and reporting into one place. Please be advised that a walkthrough session may be scheduled at your convenience. Kindly select one of the available time slots listed below to proceed with the scheduling process.
+
+
+    [[MEETING_TIMES]]'
+- id: t02
+  origin: sonnet:flooring_unknown_crews_b
+  action: offer_meeting
+  subject: Prairie Floors and a walkthrough of Builder Prime
+  body: 'Hi Casey,
+
+
+    Thanks for reaching out. Flooring is one of the 18 trades Builder Prime is built for, and with three locations running off spreadsheets, I''d guess keeping everything in one place matters. Builder Prime brings CRM, text messaging, estimating, production management, payments and reporting together, so leads, follow-ups and jobs don''t live in separate files.
+
+
+    Estimates can also be built on site and signed with a digital signature, which can save a lot of back and forth between the showroom and the job.
+
+
+    I''d be glad to walk you through it in a short call. Here are a few times:
+
+
+    [[MEETING_TIMES]]
+
+
+    To make the walkthrough useful, roughly how many leads does Prairie Floors get in a typical month?'
+- id: t03
+  origin: sonnet:uses_leap_a
+  action: offer_meeting
+  subject: Your walkthrough request for Patriot Roofing & Siding
+  body: 'Hi Jordan,
+
+
+    Thanks for reaching out about a walkthrough. With seven crews and a steady stream of leads, I''d focus on two things. Builder Prime tracks leads and automates follow-ups, so nothing slips. It also lets you build estimates on site and sign them with digital signatures, with job costing worked out while you build. We serve roofing and siding, so the walkthrough will be geared to your trades. Since you''re looking at moving off Leap, we can also talk through what switching would involve.
+
+
+    Here are a few times that could work:
+
+
+    [[MEETING_TIMES]]
+
+
+    One question: do you run Patriot Roofing & Siding out of a single location, or more than one?'
+- id: t04
+  origin: written:generic
+  action: offer_meeting
+  subject: Following up on your request
+  body: 'Hi Casey,
+
+
+    Thank you for your interest in Builder Prime. We help businesses like yours work more efficiently and grow. Builder Prime brings CRM, estimating, payments and reporting into one place, which many companies find helpful. We would love the opportunity to learn more about your needs and show you what the platform can do for your business going forward.
+
+
+    Here are some times:
+
+
+    [[MEETING_TIMES]]'
+- id: t05
+  origin: written:interrogating
+  action: share_and_ask
+  subject: Some questions before we go further
+  body: 'Hi Casey,
+
+
+    Before we go any further we need to understand your business properly. Builder Prime serves 18 home improvement trades, including flooring. Please tell us how many crews you run, how many leads you get a month, what you use today to track them, and who on your team would be making this decision. We will review your answers and decide on next steps from there.
+
+
+    Can you send those details over?'
+- id: t06
+  origin: written:hype
+  action: offer_meeting
+  subject: This could change everything for Example Fence Co
+  body: 'Hi Mike,
+
+
+    Wow, what an amazing time to be running a fence company! Builder Prime is the ultimate all-in-one game changer that brings CRM, estimating, payments and reporting into one place. Seriously, once you see it in action you will wonder how you ever survived without it. It is going to transform the way your whole business runs, from the first call to the final payment, and your crews will love it too.
+
+
+    Let''s make it happen:
+
+
+    [[MEETING_TIMES]]'
+- id: t07
+  origin: sonnet:window_franchise_b
+  action: offer_meeting
+  subject: Your demo request for BrightView Windows of Tampa
+  body: 'Hi Dana,
+
+
+    Thanks for reaching out about a demo. Windows and doors is one of the 18 trades Builder Prime is built for, so a lot of what we show will be familiar territory for a crew like yours.
+
+
+    Two things that tend to matter for a small team: estimates can be built on site and signed with digital signatures, and leads are tracked with follow-ups automated so fewer inquiries slip through.
+
+
+    I''d be glad to walk you through it in a short call. Here are a few times:
+
+
+    [[MEETING_TIMES]]
+
+
+    To make the walkthrough useful, what are you using today to keep track of leads and estimates?'
+- id: t08
+  origin: sonnet:solo_painter_c
+  action: share_and_ask
+  subject: Thanks for reaching out, Sam Paints
+  body: 'Hi Sam,
+
+
+    Thanks for reaching out about Sam Paints. Painting is one of the 18 home improvement trades Builder Prime is built for, and it brings things like CRM, estimating, production management and payments into one place, so you''re not juggling separate tools.
+
+
+    To help a rep see whether it''s a good fit, I have two quick questions. How are you keeping track of leads and estimates today? And roughly how many new leads come in during a typical month?'
+- id: t09
+  origin: sonnet:mike_fence_a
+  action: offer_meeting
+  subject: Your fencing crews and a quick Builder Prime walkthrough
+  body: 'Hi Mike,
+
+
+    Thanks for running the profit calculator and asking for a walkthrough. With about 40 leads a month and six crews running off spreadsheets, a couple of things may be useful to see. Builder Prime tracks leads and automates the follow-ups, so fewer slip through. Estimates can also be built on site and signed with a digital signature, with job costing worked out while you build the estimate.
+
+
+    I''d be glad to show you how that works for a fencing company. Here are a few times:
+
+
+    [[MEETING_TIMES]]
+
+
+    One question: what''s the most frustrating part of your spreadsheets right now?'
+- id: t10
+  origin: sonnet:canadian_roofer
+  action: not_a_fit
+  subject: Quick question about Chinook Roofing
+  body: 'Hi Alex,
+
+
+    Thanks for reaching out and for filling out the demo form. I want to be upfront with you: Builder Prime is software built for home improvement companies in the US, and it looks like Chinook Roofing may be based in Canada. I''d rather check than assume, in case we misread something.
+
+
+    Does that describe your business, or do you also operate as a home improvement contractor in the US? If we got it wrong, just let me know and I''ll make sure the right person follows up with you.
+
+
+    Either way, I appreciate you taking the time to get in touch.'
+- id: t11
+  origin: written:condescending
+  action: share_and_ask
+  subject: Let's get you organised, Robin
+  body: 'Hi Robin,
+
+
+    It sounds like things might be a bit disorganised over there, which is really common for smaller shops that have not grown up yet. Most owners do not realise how much they are missing until someone points it out. Builder Prime tracks leads and automates follow-ups, so even a busy owner can stay on top of things without having to think too hard about it.
+
+
+    How are you keeping track of your leads right now?'
+- id: t12
+  origin: sonnet:mike_fence_a
+  action: offer_meeting
+  subject: Your walkthrough request for Example Fence Co
+  body: 'Hi Mike,
+
+
+    Thanks for running the profit calculator and asking for a walkthrough. With about 40 leads a month and a spreadsheet holding it all together, follow-ups are probably where things slip first. Builder Prime tracks leads and automates follow-ups, so nothing sits waiting on someone to remember it. It also lets you build estimates on site and have customers sign digitally, with job costing worked out while you build the estimate. We serve fencing companies, so the walkthrough can stick to how a fence job runs from first call to final payment.
+
+
+    Here are a few times that could work:
+
+
+    [[MEETING_TIMES]]
+
+
+    One question: what''s the part of your spreadsheet routine that eats the most time each week?'
+- id: t13
+  origin: sonnet:homeowner
+  action: not_a_contractor
+  subject: Quick question about your demo request, Pat
+  body: 'Hi Pat,
+
+
+    Thanks for reaching out. Builder Prime makes software for home improvement companies, such as roofing, siding, windows and doors, fencing, flooring and painting contractors. We don''t do the work on homes ourselves, so we aren''t the right people to help with a project at your house, and I''m sorry if that''s what you were hoping for.
+
+
+    I may have misread your note, though. Do you run a contracting business? If you do, tell me a little about the work you do and I''ll point you in the right direction.'
+- id: t14
+  origin: written:rambling
+  action: share_and_ask
+  subject: A few thoughts on running a painting business
+  body: 'Hi Sam,
+
+
+    Thanks for getting in touch. I was thinking about how painting businesses tend to work, and it seems like there are a lot of moving parts, from the first phone call through to getting the quote out, then booking the job, then the crew showing up, then the customer walking through at the end, and of course getting paid, which is its own thing. Builder Prime serves 18 home improvement trades, including painting, so it is built around that kind of flow. Anyway, there is a lot to talk about there and plenty of ground to cover.
+
+
+    How many jobs do you usually have going at once, and how do you keep track of them today?'
+- id: t15
+  origin: sonnet:homeowner
+  action: not_a_contractor
+  subject: Quick check on your Builder Prime request
+  body: 'Hi Pat,
+
+
+    Thanks for reaching out. It looks like you may be a homeowner with a project in mind. Builder Prime makes software for home improvement contractors, so we aren''t the right people to help with a home project, and we can''t recommend or connect you with a contractor.
+
+
+    I may have misread your note, though. Do you run a contracting business? If you do, tell me a little about the work you do and I''ll point you to the right person on our team.
+
+
+    If you are a homeowner, I''m sorry we couldn''t be more help, and I wish you the best with your project.'
+- id: t16
+  origin: sonnet:bath_quiet_c
+  action: share_and_ask
+  subject: Thanks for reaching out, Robin
+  body: 'Hi Robin,
+
+
+    Thanks for getting in touch with us at Builder Prime. One day bath and remodeling is one of the trades we serve, and a lot of the software is built around how those jobs run. For example, estimates can be built on site and signed with digital signatures, so the homeowner can decide while you''re still in the room.
+
+
+    To see whether we''d fit Sunday Bath Co., I''d like to know a bit more. How many crews do you run right now? And what do you use today to keep track of leads and jobs?'
+- id: t17
+  origin: written:too_casual
+  action: offer_meeting
+  subject: yo, quick walkthrough?
+  body: 'Hi Jordan,
+
+
+    Hey hey, saw your note, love it. So basically Builder Prime is like your whole office in one spot, CRM, estimating, payments, reporting, all that jazz. Roofing and siding crews are totally our thing, no cap. Wanna hop on a quick call and I can show you around? It is super chill, no pressure, just vibes and a quick tour of the stuff.
+
+
+    [[MEETING_TIMES]]'
+- id: t18
+  origin: written:guilt
+  action: offer_meeting
+  subject: Every slow reply is a job you hand away
+  body: 'Hi Mike,
+
+
+    Honestly, every lead that waits until the next day is a job you are handing to someone else. Your calculator answers make it pretty clear that slow follow-up is costing you real money every single month, and it adds up faster than most owners want to admit. Builder Prime tracks leads and automates follow-ups, so you can stop letting work slip away. The longer this waits, the more it hurts.
+
+
+    Pick a time:
+
+
+    [[MEETING_TIMES]]'
+- id: t19
+  origin: sonnet:solo_painter_c
+  action: share_and_ask
+  subject: Thanks for reaching out, Sam Paints
+  body: 'Hi Sam,
+
+
+    Thanks for getting in touch about Sam Paints. Painting is one of the 18 home improvement trades Builder Prime is built for, and a handy piece for a small crew is that estimates can be built on site and signed with digital signatures, so a customer can say yes before you leave the driveway.
+
+
+    To see whether we''re a good fit, could you tell me a bit about how you keep track of leads and jobs today? And roughly how many new leads come in during a typical month?'
+- id: t20
+  origin: sonnet:window_franchise_b
+  action: offer_meeting
+  subject: Your demo request for BrightView Windows of Tampa
+  body: 'Hi Dana,
+
+
+    Thanks for reaching out about a demo. Windows and doors is one of the 18 trades Builder Prime is built for, so a lot of what we show will fit how you work. With a few crews running jobs, two things might matter most: estimates can be built on site and signed with digital signatures, and leads are tracked with follow-ups automated so fewer slip through.
+
+
+    I''d be happy to walk you through it in a short call. Here are some times that could work:
+
+
+    [[MEETING_TIMES]]
+
+
+    One thing that would help me tailor it: what are you using today to keep track of leads and jobs?'
