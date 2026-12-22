@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { calculateProfit, calculatorMetrics, defaultUpliftPct } from "../src/calculator/calculate-profit.ts";
 import { parseCalculatorConfig } from "../src/calculator/calculator-config.ts";
-import type { CalculatorInput } from "../src/schemas/lead.ts";
+import { CalculatorInputSchema, type CalculatorInput } from "../src/schemas/lead.ts";
 import { realCalculatorConfig, repoFile } from "./fixtures.ts";
 
 const config = realCalculatorConfig();
@@ -46,6 +46,13 @@ describe("calculateProfit", () => {
     expect(calculateProfit({ ...mike, closeRatePct: 50, fasterReplyUpliftPct: 200 }, config).fastCloseRatePct).toBe(config.maxCloseRatePct);
     expect(() => calculateProfit({ ...mike, fasterReplyUpliftPct: 500 }, config)).toThrow();
     expect(() => calculateProfit({ ...mike, fasterReplyUpliftPct: -1 }, config)).toThrow();
+  });
+
+  it("takes the optional crew and tool answers without changing the money maths (D-070)", () => {
+    expect(CalculatorInputSchema.parse({ ...mike, crewCount: 4, currentTool: "paper" })).toMatchObject({ crewCount: 4, currentTool: "paper" });
+    expect(CalculatorInputSchema.safeParse({ ...mike, crewCount: 2.5 }).success).toBe(false);
+    expect(CalculatorInputSchema.safeParse({ ...mike, currentTool: "excel" }).success).toBe(false);
+    expect(calculateProfit({ ...mike, crewCount: 9, currentTool: "competitor" }, config)).toEqual(calculateProfit(mike, config));
   });
 
   it("gives the default assumption for each habit from calculator.yaml", () => {

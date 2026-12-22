@@ -58,6 +58,8 @@ export function CalculatorForm({ assumptions, formToken }: Props) {
   const [companyWebsite, setCompanyWebsite] = useState("");
   const [consent, setConsent] = useState(false);
   const [walkthrough, setWalkthrough] = useState(true);
+  const [crews, setCrews] = useState("");
+  const [tool, setTool] = useState("");
   const [trap, setTrap] = useState("");
   const [sent, setSent] = useState<Sent>({ state: "idle" });
 
@@ -87,7 +89,12 @@ export function CalculatorForm({ assumptions, formToken }: Props) {
           firstName,
           companyName,
           ...(companyWebsite.trim() ? { companyWebsite } : {}),
-          calculator: input.value,
+          // Optional business questions (D-070): sent only when answered, never guessed.
+          calculator: {
+            ...input.value,
+            ...(crews.trim() !== "" && Number.isInteger(Number(crews)) ? { crewCount: Number(crews) } : {}),
+            ...(tool ? { currentTool: tool } : {}),
+          },
           consent,
           wantsWalkthrough: walkthrough,
           formToken,
@@ -200,6 +207,23 @@ export function CalculatorForm({ assumptions, formToken }: Props) {
               <input value={companyWebsite} maxLength={200} placeholder="yourcompany.com" autoComplete="off" onChange={(e) => setCompanyWebsite(e.target.value)} aria-invalid={!!fieldError("companyWebsite")} />
               {fieldError("companyWebsite") ? <small className="err">{fieldError("companyWebsite")}</small> : null}
             </label>
+            <div className="pair">
+              <label className="field"><span>Crews you run <small>(optional)</small></span>
+                <input type="number" inputMode="numeric" min={0} max={10000} step={1} value={crews} placeholder="e.g. 4" autoComplete="off" onChange={(e) => setCrews(e.target.value)} aria-invalid={!!fieldError("calculator.crewCount")} />
+                {fieldError("calculator.crewCount") ? <small className="err">{fieldError("calculator.crewCount")}</small> : null}
+              </label>
+              <label className="field"><span>What runs your jobs today? <small>(optional)</small></span>
+                <select value={tool} onChange={(e) => setTool(e.target.value)}>
+                  <option value="">Rather not say</option>
+                  <option value="paper">Paper and whiteboards</option>
+                  <option value="spreadsheet">Spreadsheets</option>
+                  <option value="competitor">Other contractor software</option>
+                  <option value="general_crm">A general CRM</option>
+                  <option value="none">Nothing yet</option>
+                  <option value="other">Something else</option>
+                </select>
+              </label>
+            </div>
             {/* Hidden from people and screen readers; bots fill it. */}
             <div className="hp" aria-hidden="true">
               <label>Leave this empty<input tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} /></label>

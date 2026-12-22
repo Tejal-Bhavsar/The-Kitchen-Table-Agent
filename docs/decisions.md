@@ -431,6 +431,15 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 
 ---
 
+## D-070 · The calculator form asks crews and tools, because real websites don't say
+- **Why:** dry runs on real contractor sites (D-067) scored them B or C: their sites never state how many crews they run or what software runs their jobs, and those two facts carry up to 45 fit points. The facts were missing, not wrong. Two optional questions on the form ("Crews you run", "What runs your jobs today?") fill the gap. A real fence company's site went from Tier B (fit 55) to Tier A (fit 95) with them answered.
+- **How:** both are optional fields on the calculator input, stored in the existing `kta_calculator_json` (no new HubSpot field). An answer becomes a calculator-sourced fact and wins over the website, like the trade; left blank, the website's answer stands, or the fact stays unknown. They do not change the money maths.
+- **Trade-off:** two more fields on the form, and self-reported answers can be optimistic; the rep alert shows "from the calculator" so a rep knows who said it.
+- **Rejected:** making them required (a longer form loses leads); guessing crews from review counts or team photos (invented facts).
+- **Say it:** "Testing on real websites showed me that real contractors don't put their crew count online, so good leads looked average. Two optional questions on the form fixed it: one real fence company went from Tier B to Tier A."
+
+---
+
 ## Template for new decisions
 
 ```markdown
@@ -453,6 +462,7 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 ## Changelog
 | Date | Change |
 | --- | --- |
+| 2026-12-22 | Form asks crews and current tool, optional (D-070): a real site moved from Tier B to A |
 | 2026-12-21 | Calculator research check (D-069): the MIT/InsideSales study measured contact and qualification, not close rates; numbers stay conservative assumptions, page text says so; calculator.yaml 2026-12-21.1 |
 | 2026-12-21 | Tier A rep alert (D-068): code-written internal email after scoring, once per lead (migration 007), kill switch respected; 16 new tests |
 | 2026-12-21 | Real-site eval (local branch, not pushed): 17 real public websites read once and hand-labelled, graded with suite 2 rules; fixed the page-size cap, franchise and address-number checks and two prompt lines; 3 runs at 92 to 96%, 0 invented; D-067 |

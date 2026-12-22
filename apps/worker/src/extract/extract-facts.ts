@@ -185,6 +185,9 @@ export function buildFacts(
   const calc = submission.calculator;
   const formFact = (value: unknown, ref: string) => ({ status: "known", value, confidence: FORM_CONFIDENCE, source: { kind: "calculator", ref } });
   if (calc) raw.trade = formFact(calc.trade, "trade");
+  // Real websites rarely state these, so the form asks (D-070). Unanswered: the website's answer, if any, stands.
+  if (calc?.crewCount !== undefined) raw.crewCount = formFact(calc.crewCount, "crewCount");
+  if (calc?.currentTool !== undefined) raw.currentTool = formFact({ category: calc.currentTool }, "currentTool");
   raw.leadsPerMonth = calc ? formFact(calc.leadsPerMonth, "leadsPerMonth") : unknown("Not asked on this form");
   raw.avgJobValueUsd = calc ? formFact(calc.avgJobValueUsd, "avgJobValueUsd") : unknown("Not asked on this form");
 

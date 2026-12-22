@@ -79,6 +79,17 @@ describe("buildFacts: the code decides what the model's answer is worth (D-042)"
     expect(facts.avgJobValueUsd).toMatchObject({ status: "known", value: 9000 });
   });
 
+  it("asks the form for crews and tools, which real sites rarely state (real-site eval, D-070)", () => {
+    const calc = { trade: "fencing", avgJobValueUsd: 9000, materialCostPct: 40, laborCostPct: 20, leadsPerMonth: 30, costPerLeadUsd: 50, closeRatePct: 25, responseHabit: "next_day" };
+    const answered = buildFacts({ ...submission, calculator: { ...calc, crewCount: 7, currentTool: "spreadsheet" } } as LeadSubmission, site, out());
+    expect(answered.facts.crewCount).toMatchObject({ status: "known", value: 7, source: { kind: "calculator", ref: "crewCount" } });
+    expect(answered.facts.currentTool).toMatchObject({ status: "known", value: { category: "spreadsheet" }, source: { kind: "calculator", ref: "currentTool" } });
+    // Left blank: the website's answer stands, and nothing is guessed.
+    const blank = buildFacts({ ...submission, calculator: calc } as LeadSubmission, site, out({ crewCount: { status: "known", value: "6", quote: "Our six install crews", pageUrl: page.url, reason: "" } }));
+    expect(blank.facts.crewCount).toMatchObject({ status: "known", value: 6, source: { kind: "website" } });
+    expect(blank.facts.currentTool.status).toBe("unknown");
+  });
+
   it("makes every website fact unknown, with the reason, when no page could be read", () => {
     const { facts } = buildFacts(submission, { pages: [], problems: ["Homepage not read: Timed out"] }, null);
     expect(facts.crewCount).toEqual({ status: "unknown", reason: "Homepage not read: Timed out" });

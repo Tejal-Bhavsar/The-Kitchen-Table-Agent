@@ -27,6 +27,13 @@ export const CalculatorInputSchema = z.object({
    * from calculator.yaml for their response habit.
    */
   fasterReplyUpliftPct: z.number().min(0).max(200).optional(),
+  /**
+   * Asked on the form because real contractor websites almost never say them
+   * (real-site eval, D-070). Optional: unanswered stays unknown, never guessed.
+   */
+  crewCount: z.number().int().min(0).max(10_000).optional(),
+  /** Same categories as the currentTool fact (CurrentToolSchema). */
+  currentTool: z.enum(["none", "paper", "spreadsheet", "competitor", "general_crm", "other"]).optional(),
 }).refine((c) => c.materialCostPct + c.laborCostPct <= 100, {
   message: "Material and labor cost together cannot exceed 100% of the job value",
   path: ["laborCostPct"],
