@@ -12,10 +12,12 @@ import { BlockList, isIP, type LookupFunction } from "node:net";
  *   socket's DNS lookup), so a name that flips to an internal address after a
  *   first check (DNS rebinding) is still refused.
  * - Redirects are followed by hand, at most 3, and only within the same site.
- * - Only HTML or plain text, at most MAX_PAGE_BYTES, within TIMEOUT_MS.
+ * - Only HTML or plain text, within TIMEOUT_MS. At most MAX_PAGE_BYTES are read;
+ *   a bigger page is cut there, not refused (real homepages are often 0.3 to
+ *   1 MB of markup, D-067), and only the first MAX_TEXT_CHARS of text are used.
  */
 
-export const MAX_PAGE_BYTES = 300 * 1024;
+export const MAX_PAGE_BYTES = 2 * 1024 * 1024;
 export const TIMEOUT_MS = 5000;
 export const MAX_REDIRECTS = 3;
 
@@ -115,6 +117,36 @@ export interface PageFetcher {
   fetchPage(url: string): Promise<FetchedPage>;
 }
 
+/**
+ * Read a response body up to `max` bytes. A longer body is cut at `max` and the
+ * download stopped: the cap bounds memory, it is not a reason to refuse a page (D-067).
+ */
+export function readCapped(stream: NodeJS.ReadableStream & { destroy(): void }, max: number): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      resolve(Buffer.concat(chunks));
+    };
+    stream.on("data", (c: Buffer | string) => {
+      if (done) return;
+      const b = typeof c === "string" ? Buffer.from(c) : c;
+      const room = max - size;
+      chunks.push(b.length > room ? b.subarray(0, room) : b);
+      size += Math.min(b.length, room);
+      if (size >= max) {
+        finish();
+        stream.destroy();
+      }
+    });
+    stream.on("end", finish);
+    stream.on("error", (e: Error) => (done ? undefined : ((done = true), reject(e))));
+  });
+}
+
 /** The real fetcher: node:https with the safe lookup, manual redirects, size and time limits. */
 export const safeFetcher: PageFetcher = {
   async fetchPage(start) {
@@ -154,22 +186,10 @@ function getOnce(url: URL): Promise<{ status: number; contentType: string; body:
           res.destroy();
           return reject(new FetchFailedError(`Not a web page (${contentType || "no content type"})`));
         }
-        const declared = Number(res.headers["content-length"] ?? 0);
-        if (declared > MAX_PAGE_BYTES) {
-          res.destroy();
-          return reject(new FetchFailedError("Page is too large"));
-        }
-        const chunks: Buffer[] = [];
-        let size = 0;
-        res.on("data", (c: Buffer) => {
-          size += c.length;
-          if (size > MAX_PAGE_BYTES) {
-            res.destroy();
-            reject(new FetchFailedError("Page is too large"));
-          } else chunks.push(c);
-        });
-        res.on("end", () => resolve({ status, contentType, body: Buffer.concat(chunks).toString("utf8") }));
-        res.on("error", (e) => reject(new FetchFailedError(e.message)));
+        readCapped(res, MAX_PAGE_BYTES).then(
+          (buf) => resolve({ status, contentType, body: buf.toString("utf8") }),
+          (e: Error) => reject(new FetchFailedError(e.message)),
+        );
       },
     );
     req.on("timeout", () => req.destroy(new FetchFailedError("Timed out")));

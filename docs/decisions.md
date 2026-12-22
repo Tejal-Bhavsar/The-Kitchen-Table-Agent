@@ -403,6 +403,14 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 - **Rejected:** building a scraper now (licensed data, compliance and weeks of tuning, D-002); cold email from scraped lists (consent and brand risk).
 - **Say it:** "This converts demand you already have. The next step creates it, reusing every tested part, with a rep deciding who to contact."
 
+## D-067 · Test the agent on real contractor websites, keep their content off GitHub
+- **Why:** every eval so far used fake sites, so "does it work on a real website?" had no answer. 17 public sites (15 contractors across fencing, roofing, windows, flooring, remodelling and siding, one franchise location, two DIY sites that are not contractors) were read once with the agent's own safe reader, hand-labelled by reading the saved text, and graded with suite 2's rules (90% and 0 invented). Reading only: no HubSpot, no email, no lead rows; robots.txt is respected. Site content and labels stay in git-ignored `evals/real-sites/local/`; only totals are committed (`evals/real-sites/results.md`), so the repo keeps its fake-data rule.
+- **Found and fixed:** the 300 KB page cap refused 5 of 17 homepages (real ones are 0.3 to 1 MB), so pages are now cut at 2 MB instead of refused; the AI invented 3 facts on real sites (a per-job "one crew" read as the company's crew count, a brand's "200+ showrooms" given to one franchisee, "not a franchise" with no evidence), fixed with a code check (franchise answers must quote franchising) and two prompt lines; the number check accepted "Suite #1" as one location, so address numbers no longer count.
+- **Result:** three runs after the fixes: 92 to 96% correct, 0 invented; the code threw out 33 bad AI answers across those runs. Suite 2 on fake sites still passes (98.2%, 0 invented).
+- **Trade-off:** 17 sites is a small sample, labelled by one person, and the AI still wobbles between runs (one fence company came back "other" on most runs). The run is manual and local, not in CI.
+- **Rejected:** committing the real pages as fixtures (real businesses' content in the repo); scraping many sites (not needed to answer the question, and impolite); labelling with the model (it would grade itself).
+- **Say it:** "I didn't want 'it works on fake data' to be the answer, so I ran it on 17 real contractor sites. It found real bugs: the page-size limit refused a third of real homepages, and the AI invented three facts. I fixed both; now it's 92 to 96% with zero invented, and the code caught 33 bad answers before they could touch a score."
+
 ---
 
 ## Template for new decisions
@@ -427,6 +435,7 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 ## Changelog
 | Date | Change |
 | --- | --- |
+| 2026-12-21 | Real-site eval (local branch, not pushed): 17 real public websites read once and hand-labelled, graded with suite 2 rules; fixed the page-size cap, franchise and address-number checks and two prompt lines; 3 runs at 92 to 96%, 0 invented; D-067 |
 | 2026-12-21 | Step 11 done: fictional contractor site the agent reads for real (Tier A, fit 85, intent 50), `docs/demo.md` 3-minute script with the trick-the-agent moment and backups, `demo:check` with `/api/status`, `/roadmap` slide, README for Builder Prime, `docs/interview-notes.md`; D-064 to D-066 |
 | 2026-12-21 | Step 10 done: public `/dashboard` (counts only) with speed, leads, safety and cost from one tested query file; live numbers: draft ready in a median 7.4 s, every lead within 60 s, about $0.01 a lead; D-063 |
 | 2026-12-21 | Step 9 done: red team as data (54 code-layer attacks plus 7 MCP attacks, all stopped after fixing 14 that got through), text normalized before every check, guardrail tests at every entry point (found and fixed an approval-off crash), suite 6 maps all 27 what-broke entries to their guards, tone judge with a labelling page and calibration (18 of 20 bar), model evals in CI, `docs/red-team.md`; 479 tests; D-059 to D-062 |

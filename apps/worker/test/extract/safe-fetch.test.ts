@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { UnsafeUrlError, assertSafeUrl, isPublicAddress, safeLookup } from "../../src/extract/safe-fetch.ts";
+import { Readable } from "node:stream";
+import { MAX_PAGE_BYTES, UnsafeUrlError, assertSafeUrl, isPublicAddress, readCapped, safeLookup } from "../../src/extract/safe-fetch.ts";
 
 describe("SSRF guard: addresses (D-041)", () => {
   it.each([
@@ -43,5 +44,24 @@ describe("SSRF guard: checked again at connect time (DNS rebinding)", () => {
     const err = await new Promise<unknown>((resolve) => safeLookup("localhost", {}, (e) => resolve(e)));
     expect(err).toBeInstanceOf(UnsafeUrlError);
     expect(String((err as Error).message)).toMatch(/non-public address/);
+  });
+});
+
+describe("page size cap (D-067)", () => {
+  it("reads a normal page in full", async () => {
+    expect((await readCapped(Readable.from([Buffer.from("<p>hi</p>")]), 100)).toString()).toBe("<p>hi</p>");
+  });
+
+  it("cuts a big page at the cap instead of refusing it (real homepages were 345 KB to 1 MB)", async () => {
+    const chunks = Array.from({ length: 10 }, () => Buffer.alloc(40, "a"));
+    const body = await readCapped(Readable.from(chunks), 100);
+    expect(body.length).toBe(100);
+  });
+
+  it("allows a 1 MB homepage", () => expect(MAX_PAGE_BYTES).toBeGreaterThanOrEqual(1024 * 1024));
+
+  it("passes on a stream error", async () => {
+    const bad = new Readable({ read() { this.destroy(new Error("reset")); } });
+    await expect(readCapped(bad, 100)).rejects.toThrow("reset");
   });
 });

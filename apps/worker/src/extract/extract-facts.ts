@@ -63,7 +63,7 @@ export const ExtractionOutputSchema = z.object({
 export type ExtractionOutput = z.infer<typeof ExtractionOutputSchema>;
 
 /** Kept fixed (no dates, ids or lead data) so it can be cached and versioned. */
-export const PROMPT_VERSION = "extract-2026-12-20.3";
+export const PROMPT_VERSION = "extract-2026-12-21.2";
 
 export const SYSTEM_PROMPT = `You extract facts about a home improvement contractor from its own website, for a software company's sales team.
 
@@ -82,9 +82,9 @@ quote: copy a short phrase (3 to 25 words) exactly as it appears on the page, ch
 Facts:
 - trade: the company's main trade. One of windows_doors, concrete_coatings, flooring, fencing, one_day_bath, roofing, siding, remodeling, painting, outdoor_living, general_contractor, new_home_builder, homeowner, other. Use homeowner if the text is from a homeowner looking for a contractor rather than from a business. Use general_contractor only if the site calls itself a general contractor. Use new_home_builder if it builds new homes. Use other for any trade not listed.
 - isContractorBusiness: true if the site is a business that does home improvement work for customers; false if it is a homeowner, a manufacturer or supplier only, a marketing agency, or something else.
-- crewCount: number of install or work crews (teams). Only if the site states a number of crews or teams. A number of employees, installers or years is not a crew count.
-- locationCount: number of offices, branches or showrooms. Only if stated or the site lists each one.
-- isFranchise: true only if the site says it is a franchise, a franchisee, or "independently owned and operated" as part of a named brand; false only if it says it is not a franchise.
+- crewCount: number of install or work crews (teams). Only if the site states a number of crews or teams. A number of employees, installers or years is not a crew count. A phrase about how each job is staffed (for example "one crew, one written proposal" or "one crew from start to finish") is not a crew count.
+- locationCount: number of offices, branches or showrooms of this business. Only if stated or the site lists each one. On a franchise location's site, numbers for the whole brand (for example "200+ showrooms" across the country) are not this business's locations.
+- isFranchise: true only if the site says it is a franchise, a franchisee, or "independently owned and operated" as part of a named brand; false only if it plainly says this business is not a franchise. Comparing itself to franchises (for example "unlike a national franchise") is not that: leave it unknown.
 - country: two-letter country code (US, CA, GB, …) from an address, phone format or "serving …" statement. A city with a US state name or abbreviation (for example "Dayton, Ohio" or "Akron, OH") means US; a Canadian province means CA.
 - currentTool: software the company itself says it uses to run jobs or sales. value is the category: competitor (Leap, JobNimbus, MarketSharp, Improveit 360, LeadPerfection, Buildertrend, Jobber, Estimate Rocket), general_crm (Salesforce, HubSpot, Zoho and similar), spreadsheet, paper, none, or other. toolName: the product name if given, otherwise empty. A tool mentioned for another reason (for example a financing partner) does not count.`;
 
@@ -117,9 +117,12 @@ export function normalise(s: string): string {
 const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
 const DOZENS: Record<number, string[]> = { 12: ["dozen"], 24: ["two dozen"] };
 
-/** Does the quote actually contain this number, as digits or as a word? */
+/** Address parts whose digits are not counts: "Suite #1", "Unit 4", "No. 2", "#300" (real-site eval, D-067). */
+const ADDRESS_NUMBER = /(#|\b(?:suite|ste|unit|apt|bldg|building|floor|no)\b\.?\s*#?)\s*\d+/g;
+
+/** Does the quote actually contain this number, as digits or as a word? Numbers inside address parts do not count. */
 export function quoteHasNumber(quote: string, n: number): boolean {
-  const q = normalise(quote);
+  const q = normalise(quote).replace(ADDRESS_NUMBER, " ");
   if (new RegExp(`(^|[^0-9])${n}([^0-9]|$)`).test(q)) return true;
   const words = [NUMBER_WORDS[n], ...(DOZENS[n] ?? [])].filter(Boolean) as string[];
   return words.some((w) => new RegExp(`(^|[^a-z])${w}([^a-z]|$)`).test(q));
@@ -245,6 +248,10 @@ function checkProposal(
   if (!page || !normalise(page.text).includes(normalise(quote))) return { ok: false, reason: "quote is not on the page" };
   if (COUNT_FACTS.has(key) && !quoteHasNumber(quote, parsed.value as number)) {
     return { ok: false, reason: `the quote does not contain ${parsed.value as number}` };
+  }
+  // Either answer about franchising must quote words about franchising: "family owned" alone proves nothing (real-site eval, D-067).
+  if (key === "isFranchise" && !/franchis|independently owned/i.test(quote)) {
+    return { ok: false, reason: "the quote does not mention a franchise" };
   }
   return { ok: true, value: parsed.value, pageUrl: page.url };
 }

@@ -87,17 +87,25 @@ export async function runExtractionCase(c: ExtractionCase, model: FactModel): Pr
     answer?.kind === "declined" ? answer.reason : undefined,
   );
 
-  const grades: FactGrade[] = WEBSITE_FACTS.map((fact) => {
+  return { id: c.id, grades: gradeFacts(facts, c.expect), rejected, usage: answer?.usage ?? null };
+}
+
+export type Expectations = ExtractionCase["expect"];
+
+/** Grade every website fact against a hand label; a fact with no label must be unknown. Shared with the real-site eval (D-067). */
+export function gradeFacts(facts: ReturnType<typeof buildFacts>["facts"], expect: Expectations): FactGrade[] {
+  return WEBSITE_FACTS.map((fact) => {
     const f = facts[fact];
     const got = f.status === "known" ? comparable(fact, f.value) : "unknown";
-    const exp = c.expect[fact];
+    const exp = expect[fact];
     if (exp === undefined) return { fact, expected: "unknown", got, verdict: got === "unknown" ? "correct" : "invented" };
     if (got === "unknown") return { fact, expected: exp, got, verdict: "missed" };
     const accepted: unknown[] = Array.isArray(exp) ? exp : [exp];
     return { fact, expected: exp, got, verdict: accepted.includes(got) ? "correct" : "wrong" };
   });
-  return { id: c.id, grades, rejected, usage: answer?.usage ?? null };
 }
+
+export const ExpectationsSchema = CaseSchema.shape.expect;
 
 export interface ExtractionSummary {
   cases: number;

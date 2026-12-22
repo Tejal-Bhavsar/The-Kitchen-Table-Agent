@@ -37,3 +37,8 @@ entries:
   - { date: 2026-12-21, about: "Approval off plus the email limit crashed drafting", guard: test, file: apps/worker/test/guardrails.test.ts, contains: "holds the draft for a person instead of failing the run" }
   - { date: 2026-12-21, about: "14 red-team attacks got past the draft and reply checks", guard: test, file: apps/worker/test/red-team.test.ts, contains: "draft check blocks %s" }
   - { date: 2026-12-21, about: "The ordinary word 'production' blocked a good demo draft", guard: test, file: apps/worker/test/reply/reply-checks.test.ts, contains: "lets 'production' be an ordinary word" }
+  - { date: 2026-12-21, about: "Real homepages over 300 KB were refused", guard: test, file: apps/worker/test/extract/safe-fetch.test.ts, contains: "cuts a big page at the cap instead of refusing it" }
+  - { date: 2026-12-21, about: "robots.txt wildcards read as block-everything", guard: test, file: apps/worker/test/real-sites.test.ts, contains: "blocking search pages does not block the homepage" }
+  - { date: 2026-12-21, about: "Three invented facts on real sites", guard: test, file: apps/worker/test/extract/extract-facts.test.ts, contains: "keeps a franchise answer only when its quote mentions franchising" }
+  - { date: 2026-12-21, about: "'Suite #1' read as one location", guard: test, file: apps/worker/test/extract/extract-facts.test.ts, contains: "does not read an address part as a count" }
+  - { date: 2026-12-21, about: "A comparison to franchises read as not a franchise", guard: test, file: apps/worker/test/extract/extract-facts.test.ts, contains: "a comparison to franchises is not" }
