@@ -45,7 +45,7 @@ export default function Roadmap() {
           <div>
             <h2>Also next, smaller</h2>
             <ul>
-              <li><strong>Rep alert</strong> for Tier A leads in Slack, with the score reasons.</li>
+              <li><strong>Rep alert in Slack:</strong> Tier A leads already email a rep with the score reasons (D-068); Slack and routing by trade or region are next.</li>
               <li><strong>Learn from edits:</strong> every rep edit and rejection is already stored; turn them into eval cases.</li>
               <li><strong>Real calculator numbers:</strong> replace the placeholder assumption with Builder Prime&apos;s own close-rate data by response time.</li>
               <li><strong>A second tone labeller</strong> from sales, then re-calibrate the judge.</li>

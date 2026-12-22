@@ -413,6 +413,15 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 
 ---
 
+## D-068 · Tier A leads alert a rep at once, by email, written by code
+- **Why:** the agent replies in seconds, but the reply waits in `/inbox` and no salesperson is told a hot lead arrived. A Tier A lead now sends one internal email right after scoring, before the draft: name, company, fit and intent, every score reason with its source (biggest first), what is still unknown to ask on the call, and links to `/inbox` and the HubSpot contact.
+- **Safety:** a fixed code template, no model, so it cannot invent anything; untrusted form text is flattened to one short line before it goes in the subject. It goes to DEMO_INBOX only (the team's inbox in the demo), never the contractor, so it needs no approval. Once per lead: the done row is claimed under a unique index (migration 007) before sending, and Resend gets an idempotency key, so a retried job cannot alert twice. The kill switch stops it. A failed send is logged and the lead's reply draft still runs; a later run may retry with the same key.
+- **Trade-off:** email, not Slack, because Resend is already set up and Slack needs a workspace and webhook; the alert is plain `OutgoingEmail`, so a Slack sender can slot in later. Tier A only, one rep inbox, no routing by trade or region (an open question for Builder Prime).
+- **Rejected:** a model-written summary (could invent, costs money, slower); alerting B leads too (noise trains reps to ignore alerts); waiting for the draft to be approved (defeats speed to lead).
+- **Say it:** "The agent answers in under a minute, but a Tier A lead deserves a human call too. So the moment one is scored, a rep gets an email with why it's Tier A, where each fact came from, and what to ask. Code writes it, so it can't make anything up, and a retry can never alert twice."
+
+---
+
 ## Template for new decisions
 
 ```markdown
@@ -435,6 +444,7 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 ## Changelog
 | Date | Change |
 | --- | --- |
+| 2026-12-21 | Tier A rep alert (D-068): code-written internal email after scoring, once per lead (migration 007), kill switch respected; 16 new tests |
 | 2026-12-21 | Real-site eval (local branch, not pushed): 17 real public websites read once and hand-labelled, graded with suite 2 rules; fixed the page-size cap, franchise and address-number checks and two prompt lines; 3 runs at 92 to 96%, 0 invented; D-067 |
 | 2026-12-21 | Step 11 done: fictional contractor site the agent reads for real (Tier A, fit 85, intent 50), `docs/demo.md` 3-minute script with the trick-the-agent moment and backups, `demo:check` with `/api/status`, `/roadmap` slide, README for Builder Prime, `docs/interview-notes.md`; D-064 to D-066 |
 | 2026-12-21 | Step 10 done: public `/dashboard` (counts only) with speed, leads, safety and cost from one tested query file; live numbers: draft ready in a median 7.4 s, every lead within 60 s, about $0.01 a lead; D-063 |
