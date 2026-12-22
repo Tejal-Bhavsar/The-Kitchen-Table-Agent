@@ -1,6 +1,6 @@
 import type { LeadSubmission } from "@kta/core";
 import { describe, expect, it } from "vitest";
-import { buildFacts, buildUserMessage, quoteHasNumber, type ExtractionOutput } from "../../src/extract/extract-facts.ts";
+import { SYSTEM_PROMPT, buildFacts, buildUserMessage, quoteHasNumber, type ExtractionOutput } from "../../src/extract/extract-facts.ts";
 
 const page = { url: "https://example-fence.com/", text: "Example Fence Co. Ohio's fence experts since 1998. Our six install crews serve Columbus. Call (614) 555-0100." };
 const site = { pages: [page], problems: [] };
@@ -48,6 +48,11 @@ describe("buildFacts: the code decides what the model's answer is worth (D-042)"
     expect(say("false", "Family-owned in Fraser since 2011").facts.isFranchise).toEqual({ status: "unknown", reason: "Rejected: the quote does not mention a franchise" });
     expect(say("false", "Not a franchise, never will be").facts.isFranchise).toMatchObject({ status: "known", value: false });
     expect(say("true", "A proud Bath Pro franchise location").facts.isFranchise).toMatchObject({ status: "known", value: true });
+  });
+
+  it("tells the model a comparison to franchises is not 'not a franchise' (live re-read, what-broke 2026-12-21)", () => {
+    // "plan differently than a national franchise" was answered isFranchise=false; the code check passes it (it mentions franchising), so the prompt carries the rule.
+    expect(SYSTEM_PROMPT).toContain("Comparing itself to franchises");
   });
 
   it("rejects known facts without a value or quote", () => {

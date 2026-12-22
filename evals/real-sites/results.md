@@ -20,8 +20,12 @@ Does fact extraction work on real contractor websites, not just the fake ones in
 | After fixes, run 1 | 114 / 119 (95.8%) | 0 | 52 / 57 | 10 | $0.02 |
 | After fixes, run 2 | 114 / 119 (95.8%) | 0 | 52 / 57 | 14 | $0.02 |
 | After fixes, run 3 | 110 / 119 (92.4%) | 0 | 48 / 57 | 9 | $0.02 |
+| Live re-read, same day | 114 / 119 (95.8%) | **1** | 53 / 57 | 9 | $0.02 |
+| After the franchise-comparison fix, run 1 | 115 / 119 (96.6%) | 0 | 53 / 57 | 8 | $0.02 |
+| After the franchise-comparison fix, run 2 | 114 / 119 (95.8%) | 0 | 52 / 57 | 8 | $0.02 |
+| After the franchise-comparison fix, run 3 | 117 / 119 (98.3%) | 0 | 55 / 57 | 7 | $0.02 |
 
-All three runs after the fixes pass. Suite 2 on the fake sites still passes (98.2%, 0 invented).
+All runs after the fixes pass, including on a fresh live read of all 17 sites. Suite 2 on the fake sites still passes (98.2%, 0 invented).
 
 ## What it found (all fixed, each with a regression test)
 
@@ -29,6 +33,7 @@ All three runs after the fixes pass. Suite 2 on the fake sites still passes (98.
 2. **The robots.txt reader was too strict** (its own first version): a "don't crawl search pages" rule read as "don't crawl anything".
 3. **Three invented facts:** a per-job "one crew" read as the company's crew count; a franchisee given the whole brand's "200+ showrooms"; "not a franchise" claimed without evidence. Fixed with a code check (franchise answers must quote franchising) and two prompt lines.
 4. **"Suite #1" counted as one location.** Numbers inside addresses no longer count.
+5. **A comparison read as "not a franchise"** (found on a live re-read): "plan differently than a national franchise" is not the site saying it is not one. Such comparisons now stay unknown.
 
 ## Known limits
 

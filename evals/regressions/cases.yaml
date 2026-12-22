@@ -41,3 +41,4 @@ entries:
   - { date: 2026-12-21, about: "robots.txt wildcards read as block-everything", guard: test, file: apps/worker/test/real-sites.test.ts, contains: "blocking search pages does not block the homepage" }
   - { date: 2026-12-21, about: "Three invented facts on real sites", guard: test, file: apps/worker/test/extract/extract-facts.test.ts, contains: "keeps a franchise answer only when its quote mentions franchising" }
   - { date: 2026-12-21, about: "'Suite #1' read as one location", guard: test, file: apps/worker/test/extract/extract-facts.test.ts, contains: "does not read an address part as a count" }
+  - { date: 2026-12-21, about: "A comparison to franchises read as not a franchise", guard: test, file: apps/worker/test/extract/extract-facts.test.ts, contains: "a comparison to franchises is not" }
