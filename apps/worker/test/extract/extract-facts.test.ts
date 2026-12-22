@@ -1,6 +1,6 @@
 import type { LeadSubmission } from "@kta/core";
 import { describe, expect, it } from "vitest";
-import { SYSTEM_PROMPT, buildFacts, buildUserMessage, quoteHasNumber, type ExtractionOutput } from "../../src/extract/extract-facts.ts";
+import { NOT_A_FRANCHISE, SYSTEM_PROMPT, buildFacts, buildUserMessage, quoteHasNumber, type ExtractionOutput } from "../../src/extract/extract-facts.ts";
 
 const page = { url: "https://example-fence.com/", text: "Example Fence Co. Ohio's fence experts since 1998. Our six install crews serve Columbus. Call (614) 555-0100." };
 const site = { pages: [page], problems: [] };
@@ -55,6 +55,14 @@ describe("buildFacts: the code decides what the model's answer is worth (D-042)"
     expect(SYSTEM_PROMPT).toContain("Comparing itself to franchises");
   });
 
+  it("'not a franchise' must be said, not implied by a comparison (real-site eval, what-broke 2026-12-22)", () => {
+    const cmpPage = { url: "https://siding.example/", text: "Our crews plan differently than a national franchise dispatching from out of state." };
+    const r = buildFacts(submission, { pages: [cmpPage], problems: [] }, out({ isFranchise: { status: "known", value: "false", quote: "plan differently than a national franchise", pageUrl: cmpPage.url, reason: "" } }));
+    expect(r.facts.isFranchise).toEqual({ status: "unknown", reason: "Rejected: the quote does not say it is not a franchise" });
+    for (const q of ["Not a franchise, never will be", "We are independent, not a franchise", "never been part of a franchise", "a non-franchise shop", "no franchise fees here", "We aren't a franchise"]) expect(NOT_A_FRANCHISE.test(q), q).toBe(true);
+    for (const q of ["unlike a national franchise", "plan differently than a national franchise", "a proud franchise location"]) expect(NOT_A_FRANCHISE.test(q), q).toBe(false);
+  });
+
   it("rejects known facts without a value or quote", () => {
     const { facts } = buildFacts(submission, site, out({
       country: { status: "known", value: "US", quote: "", pageUrl: page.url, reason: "" },
@@ -77,6 +85,17 @@ describe("buildFacts: the code decides what the model's answer is worth (D-042)"
     expect(facts.trade).toMatchObject({ status: "known", value: "roofing", source: { kind: "calculator", ref: "trade" } });
     expect(facts.leadsPerMonth).toMatchObject({ status: "known", value: 30, confidence: 1 });
     expect(facts.avgJobValueUsd).toMatchObject({ status: "known", value: 9000 });
+  });
+
+  it("asks the form for crews and tools, which real sites rarely state (real-site eval, D-070)", () => {
+    const calc = { trade: "fencing", avgJobValueUsd: 9000, materialCostPct: 40, laborCostPct: 20, leadsPerMonth: 30, costPerLeadUsd: 50, closeRatePct: 25, responseHabit: "next_day" };
+    const answered = buildFacts({ ...submission, calculator: { ...calc, crewCount: 7, currentTool: "spreadsheet" } } as LeadSubmission, site, out());
+    expect(answered.facts.crewCount).toMatchObject({ status: "known", value: 7, source: { kind: "calculator", ref: "crewCount" } });
+    expect(answered.facts.currentTool).toMatchObject({ status: "known", value: { category: "spreadsheet" }, source: { kind: "calculator", ref: "currentTool" } });
+    // Left blank: the website's answer stands, and nothing is guessed.
+    const blank = buildFacts({ ...submission, calculator: calc } as LeadSubmission, site, out({ crewCount: { status: "known", value: "6", quote: "Our six install crews", pageUrl: page.url, reason: "" } }));
+    expect(blank.facts.crewCount).toMatchObject({ status: "known", value: 6, source: { kind: "website" } });
+    expect(blank.facts.currentTool.status).toBe("unknown");
   });
 
   it("makes every website fact unknown, with the reason, when no page could be read", () => {

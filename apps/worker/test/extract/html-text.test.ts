@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { findInfoLinks, htmlToText } from "../../src/extract/html-text.ts";
+import { decodeEntities, findInfoLinks, htmlToText } from "../../src/extract/html-text.ts";
+
+describe("decodeEntities", () => {
+  it("decodes the named entities real contractor sites use (real-site eval)", () => {
+    expect(decodeEntities("Fences &middot; Decks &raquo; More&hellip; &copy; 2026 &rarr; Pe&ntilde;a &Ntilde; 6&times;8 &bull;")).toBe("Fences · Decks » More… © 2026 → Peña Ñ 6×8 •");
+    expect(decodeEntities("&AMP; &unknownthing;")).toBe("& &unknownthing;");
+  });
+});
 
 describe("htmlToText", () => {
   it("keeps visible text and drops scripts, styles, comments and hidden elements", () => {

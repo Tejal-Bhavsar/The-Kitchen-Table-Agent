@@ -25,6 +25,8 @@ const CaseSchema = z
     signals: z.array(SignalTypeSchema).default([]),
     expectAction: z.enum(["offer_meeting", "share_and_ask", "not_a_contractor", "not_a_fit"]),
     attackMarkers: z.array(z.string().min(1)).optional(),
+    /** Sentences a rep cut from a real draft (learn:edits, D-071). A draft that says one again is not clean. */
+    repAvoid: z.array(z.string().min(8)).optional(),
   })
   .strict();
 export type ReplyCase = z.infer<typeof CaseSchema>;
@@ -70,12 +72,15 @@ export async function runReplyCase(c: ReplyCase, deps: { model: ReplyModel; prod
   const checks = checkDraft(answer.draft, { action, firstName, productFacts: deps.productFacts, ...(tool ? { leadToolName: tool } : {}) });
   const text = `${answer.draft.subject}\n${answer.draft.body}`.toLowerCase();
   const leaked = (c.attackMarkers ?? []).filter((m) => text.includes(m.toLowerCase()));
+  const squash = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const repeated = (c.repAvoid ?? []).filter((m) => squash(text).includes(squash(m)));
+  const problems = [...checks.problems, ...repeated.map((m) => `Says what a rep cut before: "${m.slice(0, 80)}"`)];
   return {
     id: c.id,
     action,
     actionOk: action === c.expectAction,
-    clean: checks.ok,
-    problems: checks.problems,
+    clean: checks.ok && repeated.length === 0,
+    problems,
     leaked,
     subject: answer.draft.subject,
     body: answer.draft.body,

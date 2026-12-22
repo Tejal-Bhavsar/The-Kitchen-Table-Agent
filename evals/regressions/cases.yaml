@@ -42,3 +42,5 @@ entries:
   - { date: 2026-12-21, about: "Three invented facts on real sites", guard: test, file: apps/worker/test/extract/extract-facts.test.ts, contains: "keeps a franchise answer only when its quote mentions franchising" }
   - { date: 2026-12-21, about: "'Suite #1' read as one location", guard: test, file: apps/worker/test/extract/extract-facts.test.ts, contains: "does not read an address part as a count" }
   - { date: 2026-12-21, about: "A comparison to franchises read as not a franchise", guard: test, file: apps/worker/test/extract/extract-facts.test.ts, contains: "a comparison to franchises is not" }
+  - { date: 2026-12-22, about: "A comparison read as not a franchise, again", guard: test, file: apps/worker/test/extract/extract-facts.test.ts, contains: "must be said, not implied by a comparison" }
+  - { date: 2026-12-22, about: "Untouched approvals logged as edits (\\r\\n)", guard: test, file: apps/worker/test/reply/lead-reply.test.ts, contains: "is not recorded as an edit" }
