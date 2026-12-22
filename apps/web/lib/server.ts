@@ -179,6 +179,7 @@ export function workerFunctions() {
       alert: {
         ...(send ? { send } : {}),
         ...(process.env.PUBLIC_BASE_URL ? { baseUrl: process.env.PUBLIC_BASE_URL } : {}),
+        ...(process.env.MEETING_TIMEZONE ? { timeZone: process.env.MEETING_TIMEZONE } : {}),
       },
     },
   });

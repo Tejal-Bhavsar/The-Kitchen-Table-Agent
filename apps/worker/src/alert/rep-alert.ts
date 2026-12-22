@@ -23,6 +23,8 @@ export interface AlertDeps {
   send?: SendDeps;
   /** PUBLIC_BASE_URL, for the inbox link. */
   baseUrl?: string;
+  /** MEETING_TIMEZONE; America/New_York when missing. */
+  timeZone?: string;
 }
 
 export type AlertOutcome =
@@ -37,9 +39,23 @@ export function oneLine(text: string, max = 80): string {
   return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }
 
+/** Where a reason came from, in words a rep reads: the form, the calculator, or the page and its quote. */
 function sourceText(s: Source): string {
-  const quote = s.quote ? `: "${oneLine(s.quote, 120)}"` : "";
-  return `${s.kind} ${oneLine(s.ref, 120)}${quote}`;
+  if (s.kind === "form") return "the form";
+  if (s.kind === "calculator") return "the calculator";
+  if (s.kind === "conversation") return "their reply";
+  return `${oneLine(s.ref, 120)}${s.quote ? `: "${oneLine(s.quote, 120)}"` : ""}`;
+}
+
+/** "Dec 21, 2026, 11:56 PM EST": a rep's clock, not an ISO string. */
+export function readableTime(iso: string, timeZone = "America/New_York"): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return oneLine(iso, 40);
+  try {
+    return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit", timeZone, timeZoneName: "short" }).format(d);
+  } catch {
+    return d.toISOString();
+  }
 }
 
 const FACT_LABELS: Record<string, string> = {
@@ -62,6 +78,8 @@ export function buildRepAlert(input: {
   to: string;
   baseUrl?: string;
   portalId?: string;
+  /** MEETING_TIMEZONE, so the time reads in the rep's clock. */
+  timeZone?: string;
 }): OutgoingEmail {
   const { submission: s, score } = input;
   const company = oneLine(s.companyName);
@@ -70,7 +88,8 @@ export function buildRepAlert(input: {
     .filter((r) => r.score !== "disqualify")
     .sort((a, b) => b.points - a.points)
     .map((r) => {
-      const where = r.evidence.length ? `\n    from ${r.evidence.map(sourceText).join("; ")}` : "";
+      const from = [...new Set(r.evidence.map(sourceText))];
+      const where = from.length ? `\n    from ${from.join("; ")}` : "";
       return `  ${r.points >= 0 ? "+" : ""}${r.points} ${r.score}: ${oneLine(r.text, 120)}${where}`;
     });
   const unknown = score.unknownFacts.map((f) => `  - ${FACT_LABELS[f] ?? f}`);
@@ -87,7 +106,7 @@ export function buildRepAlert(input: {
     `${name} at ${company}`,
     `Fit ${score.fit}/100, intent ${score.intent}/100`,
     s.companyWebsite ? `Website: ${oneLine(s.companyWebsite, 200)}` : `Website: not given`,
-    `Came in: ${s.submittedAt} via ${s.source}`,
+    `Came in: ${readableTime(s.submittedAt, input.timeZone)}, from the ${s.source === "profit_calculator" ? "profit calculator" : s.source === "demo_form" ? "demo request form" : "website"}`,
     ``,
     `Why it scored Tier A:`,
     ...(reasons.length ? reasons : ["  (no reasons recorded)"]),
@@ -130,7 +149,7 @@ export async function alertRepForLead(
   const to = deps.send?.demoInbox?.trim();
   if (!deps.send || !to) return log("failed", "Sending is not configured (RESEND_API_KEY and DEMO_INBOX)");
 
-  const email = buildRepAlert({ leadId, submission, score, to, ...(deps.baseUrl ? { baseUrl: deps.baseUrl } : {}), ...(opts.portalId ? { portalId: opts.portalId } : {}) });
+  const email = buildRepAlert({ leadId, submission, score, to, ...(deps.baseUrl ? { baseUrl: deps.baseUrl } : {}), ...(opts.portalId ? { portalId: opts.portalId } : {}), ...(deps.timeZone ? { timeZone: deps.timeZone } : {}) });
   // Claim the alert first: a second run racing this one finds the done row and stops.
   const claim = await db.query<{ id: string }>(
     `insert into agent_actions (lead_id, kind, status, payload, rationale)

@@ -1,6 +1,6 @@
 import type { LeadSubmission, ScoreResult } from "@kta/core";
 import { describe, expect, it } from "vitest";
-import { alertRepForLead, buildRepAlert, oneLine, type AlertDeps } from "../../src/alert/rep-alert.ts";
+import { alertRepForLead, buildRepAlert, oneLine, readableTime, type AlertDeps } from "../../src/alert/rep-alert.ts";
 import type { EmailSender, OutgoingEmail } from "../../src/reply/email-sender.ts";
 import { processLeadEvent } from "../../src/ingest/process-lead.ts";
 import { receiveHubSpotWebhook } from "../../src/ingest/receive-webhook.ts";
@@ -38,7 +38,15 @@ describe("buildRepAlert: written by code from the score (D-068)", () => {
     expect(email.subject).toBe("Tier A lead: Example Fence Co (fit 85, intent 50)");
     expect(email.text).toContain("Mike at Example Fence Co");
     expect(email.text.indexOf("+30 fit: Core trade")).toBeLessThan(email.text.indexOf("+25 fit: 4 to 10 crews"));
-    expect(email.text).toContain(`from website https://example-fence.test/: "Our six install crews"`);
+    expect(email.text).toContain(`from https://example-fence.test/: "Our six install crews"`);
+  });
+
+  it("reads like a person wrote it: plain sources and a clock time, not field names (preview, 2026-12-21)", () => {
+    expect(email.text).toContain("from the form");
+    expect(email.text).not.toMatch(/from form |from calculator |monthlyLossUsd|T\d{2}:\d{2}/);
+    expect(email.text).toContain("Came in: Dec 19, 2026, 9:14 PM EST, from the profit calculator");
+    expect(readableTime("2026-12-20T02:14:00Z", "America/Chicago")).toBe("Dec 19, 2026, 8:14 PM CST");
+    expect(readableTime("not a date")).toBe("not a date");
   });
 
   it("lists what is still unknown, to ask on the call, and links the inbox and HubSpot", () => {
