@@ -1,6 +1,6 @@
 import type { LeadSubmission } from "@kta/core";
 import { describe, expect, it } from "vitest";
-import { SYSTEM_PROMPT, buildFacts, buildUserMessage, quoteHasNumber, type ExtractionOutput } from "../../src/extract/extract-facts.ts";
+import { NOT_A_FRANCHISE, SYSTEM_PROMPT, buildFacts, buildUserMessage, quoteHasNumber, type ExtractionOutput } from "../../src/extract/extract-facts.ts";
 
 const page = { url: "https://example-fence.com/", text: "Example Fence Co. Ohio's fence experts since 1998. Our six install crews serve Columbus. Call (614) 555-0100." };
 const site = { pages: [page], problems: [] };
@@ -53,6 +53,14 @@ describe("buildFacts: the code decides what the model's answer is worth (D-042)"
   it("tells the model a comparison to franchises is not 'not a franchise' (live re-read, what-broke 2026-12-21)", () => {
     // "plan differently than a national franchise" was answered isFranchise=false; the code check passes it (it mentions franchising), so the prompt carries the rule.
     expect(SYSTEM_PROMPT).toContain("Comparing itself to franchises");
+  });
+
+  it("'not a franchise' must be said, not implied by a comparison (real-site eval, what-broke 2026-12-22)", () => {
+    const cmpPage = { url: "https://siding.example/", text: "Our crews plan differently than a national franchise dispatching from out of state." };
+    const r = buildFacts(submission, { pages: [cmpPage], problems: [] }, out({ isFranchise: { status: "known", value: "false", quote: "plan differently than a national franchise", pageUrl: cmpPage.url, reason: "" } }));
+    expect(r.facts.isFranchise).toEqual({ status: "unknown", reason: "Rejected: the quote does not say it is not a franchise" });
+    for (const q of ["Not a franchise, never will be", "We are independent, not a franchise", "never been part of a franchise", "a non-franchise shop", "no franchise fees here", "We aren't a franchise"]) expect(NOT_A_FRANCHISE.test(q), q).toBe(true);
+    for (const q of ["unlike a national franchise", "plan differently than a national franchise", "a proud franchise location"]) expect(NOT_A_FRANCHISE.test(q), q).toBe(false);
   });
 
   it("rejects known facts without a value or quote", () => {
