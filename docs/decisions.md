@@ -440,6 +440,15 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 
 ---
 
+## D-071 · Learn from reps: their edits and rejections become reply-eval cases
+- **Why:** every rep edit and rejection was already stored (D-049) but nothing used it. `pnpm --filter @kta/worker learn:edits` reads them (select queries only, no model calls) and writes candidate cases for suite 3 to a git-ignored file: the lead's facts and signals, the action, and `repAvoid`, the sentences the rep cut. The reply eval now fails a draft that says one of them again, so a rep's correction becomes a test the model must keep passing. It also prints the top rejection reasons and most-cut sentences.
+- **Found on first run:** 16 "edits" in the live database were not edits. Approving an untouched draft sent the text back with browser line breaks (`\r\n`), which counted as a change (what-broke 2026-12-22); fixed in `approveAndSend`. The 4 "rejections" were drafts the system withdrew for a newer reply, not a person's decision; those are skipped. Real count so far: 0, as no draft has actually been edited yet.
+- **Trade-off:** a person reviews candidates before they join `evals/replies/cases.yaml`, so learning is not automatic. Matching cut sentences is by words, so a reworded version of the same claim gets past it; the product-fact checks still apply.
+- **Rejected:** fine-tuning or auto-adding cases (an odd edit would silently become a rule); a model to summarise edits (cost, and it could misread them).
+- **Say it:** "Every time a rep fixes a draft, that fix becomes a test. The first run also caught a real bug: approving without changes was being logged as an edit because of browser line breaks, so the data would have taught the model nothing."
+
+---
+
 ## Template for new decisions
 
 ```markdown
@@ -462,6 +471,7 @@ Every decision, why we made it, what we gave up, what we rejected, and how to ex
 ## Changelog
 | Date | Change |
 | --- | --- |
+| 2026-12-22 | Learn from rep edits (D-071): `learn:edits`, `repAvoid` in suite 3; fixed phantom edits from \\r\\n line breaks; trade and franchise fixes; entity decoding |
 | 2026-12-22 | Form asks crews and current tool, optional (D-070): a real site moved from Tier B to A |
 | 2026-12-21 | Calculator research check (D-069): the MIT/InsideSales study measured contact and qualification, not close rates; numbers stay conservative assumptions, page text says so; calculator.yaml 2026-12-21.1 |
 | 2026-12-21 | Tier A rep alert (D-068): code-written internal email after scoring, once per lead (migration 007), kill switch respected; 16 new tests |

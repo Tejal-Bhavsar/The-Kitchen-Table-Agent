@@ -156,6 +156,15 @@ describe("approveAndSend (D-048)", () => {
     expect(p.edits).toMatchObject({ originalBody: goodDraft.body, body: edited, by: "rep" });
   });
 
+  it("an untouched draft sent back with browser line breaks (\\r\\n) is not recorded as an edit (what-broke 2026-12-22)", async () => {
+    const { db, leadId, lead, deps, sender } = await setup();
+    const { draftId } = await draftReplyForLead(leadId, lead, scoreA, deps);
+    await approveAndSend(draftId, sendDeps(deps, sender), { by: "rep", edit: { subject: goodDraft.subject, body: goodDraft.body.replace(/\n/g, "\r\n") } });
+    const p = (await db.query<{ payload: Record<string, unknown> }>("select payload from agent_actions where id = $1", [draftId])).rows[0]!.payload;
+    expect(p).not.toHaveProperty("edits");
+    expect(sender.sent[0]!.text).not.toContain("\r");
+  });
+
   it("lets a person fix a blocked draft and send it", async () => {
     const { leadId, lead, deps, sender } = await setup({ model: fakeModel({ ...goodDraft, body: goodDraft.body.replace("Thanks", "Setup is free. Thanks") }) });
     const { draftId, status } = await draftReplyForLead(leadId, lead, scoreA, deps);

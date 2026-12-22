@@ -33,3 +33,4 @@ export * from "./demo-email.ts";
 export * from "./reply/tone-judge.ts";
 export * from "./dashboard/metrics.ts";
 export * from "./alert/rep-alert.ts";
+export * from "./learn/rep-feedback.ts";

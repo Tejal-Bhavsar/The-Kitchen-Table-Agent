@@ -20,7 +20,8 @@
     "eval:conversations": "node --env-file-if-exists=../../.env src/bin/eval-conversations.ts",
     "eval:tone": "node --env-file-if-exists=../../.env src/bin/eval-tone.ts",
     "eval:real-sites": "node --env-file-if-exists=../../.env src/bin/eval-real-sites.ts",
-    "demo:check": "node --env-file-if-exists=../../.env src/bin/demo-check.ts"
+    "demo:check": "node --env-file-if-exists=../../.env src/bin/demo-check.ts",
+    "learn:edits": "node --env-file-if-exists=../../.env src/bin/learn-from-edits.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.17.0",

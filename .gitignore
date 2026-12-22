@@ -11,3 +11,4 @@ next-env.d.ts
 
 # Real contractor websites for the real-site eval (D-067): never committed
 evals/real-sites/local/
+evals/replies/from-reps/local/

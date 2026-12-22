@@ -239,6 +239,11 @@ async function loadDraft(db: Db, draftId: string): Promise<DraftRow> {
  * Edits are checked again: a person can soften a sentence, but not add a price.
  * Every edit is kept next to the original as eval data.
  */
+/** One kind of line break and no edge whitespace, so the same words compare equal. */
+export function sameLines(text: string): string {
+  return text.replace(/\r\n?/g, "\n").trim();
+}
+
 export async function approveAndSend(
   draftId: string,
   deps: { db: Db; productFacts: ProductFacts; guardrails: Guardrails; meetings?: MeetingDeps } & SendDeps,
@@ -254,10 +259,12 @@ export async function approveAndSend(
   if (existing.rows[0]?.status === "done") return { status: "already_sent" };
   if (draft.status === "rejected") throw new ApprovalError("This draft was rejected");
 
-  const subject = (opts.edit?.subject ?? p.subject).trim();
-  const body = (opts.edit?.body ?? p.body).trim();
+  // Browsers send form text with \r\n line breaks: an untouched draft must not count as an edit (what-broke 2026-12-22).
+  const subject = sameLines(opts.edit?.subject ?? p.subject);
+  const body = sameLines(opts.edit?.body ?? p.body);
+  const edited = !!opts.edit && (subject !== sameLines(p.subject) || body !== sameLines(p.body));
   // For a person's edit, the facts it relies on are worked out from the words used.
-  const factIdsUsed = opts.edit ? factsMentioned(`${subject}\n${body}`, deps.productFacts) : p.factIdsUsed;
+  const factIdsUsed = edited ? factsMentioned(`${subject}\n${body}`, deps.productFacts) : p.factIdsUsed;
   const checks = checkDraft({ subject, body, factIdsUsed, questionsAsked: p.questionsAsked }, { action: p.action, firstName: p.firstName, productFacts: deps.productFacts, ...(p.leadToolName ? { leadToolName: p.leadToolName } : {}) });
   if (!checks.ok) throw new ApprovalError(`Still blocked: ${checks.problems.join("; ")}`);
 
@@ -283,9 +290,7 @@ export async function approveAndSend(
     sendId = ins.rows[0].id;
   }
 
-  const edits = opts.edit && (opts.edit.subject !== p.subject || opts.edit.body !== p.body)
-    ? { originalSubject: p.subject, originalBody: p.body, subject, body, by: opts.by }
-    : undefined;
+  const edits = edited ? { originalSubject: p.subject, originalBody: p.body, subject, body, by: opts.by } : undefined;
   await db.query(
     "update agent_actions set status = 'approved', approved_by = $2, decided_at = now(), payload = payload || $3::jsonb where id = $1",
     [draftId, opts.by, JSON.stringify(edits ? { edits, checks } : { checks })],
