@@ -5,13 +5,23 @@
 #                 per month, then estimates the profit lost to slow follow-up.
 # Safety net:     validated on start and in CI, like scoring.yaml.
 #
-# IMPORTANT: these numbers are ASSUMPTIONS, not researched facts. Replace them
-# with cited figures before the calculator makes claims to real contractors,
-# and record the source in `basis`. The page must show them as estimates.
+# IMPORTANT: these numbers are ASSUMPTIONS, not researched facts (D-069).
+# Checked 2026-12-21: the study behind the usual speed-to-lead figures, the
+# InsideSales.com/MIT Lead Response Management study (Oldroyd and Elkington,
+# 2007: 6 companies, 15,000+ web leads, 100,000+ call attempts, 3 years),
+# measured contact and qualification only. Its own words: "This study did not
+# address close ratios." It found the odds of qualifying a lead fall about 21
+# times from 5 to 30 minutes, and over 6 times in the first hour. The HBR
+# follow-up ("The Short Life of Online Sales Leads", 2011) is paywalled and was
+# not read, so it is not cited. No verified study of contractors' close rates
+# by response time was found; vendor blogs were not used.
+# So: these figures stay deliberately conservative (far below a 21x drop),
+# the page shows them as an estimate, and the contractor can move the slider.
+# Replace them with Builder Prime's own close rates by response time if shared.
 
-version: "2026-12-19.1"
+version: "2026-12-21.1"
 
-basis: "Placeholder assumptions for the interview demo; not yet backed by cited research."
+basis: "These are assumptions, not research. Studies show answering a web lead within 5 minutes instead of 30 makes it far more likely to qualify (about 21 times, InsideSales.com/MIT 2007), but they did not measure jobs won, so we use much smaller, conservative numbers. Move the slider to use your own."
 
 # Share of the best possible close rate a contractor keeps, by how fast they
 # usually answer a new lead. 1.0 = answering within 5 minutes (the baseline).

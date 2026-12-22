@@ -114,6 +114,9 @@ describe("calculator.yaml", () => {
     const cfg = parseCalculatorConfig(realYaml);
     expect(cfg.version).toMatch(/\d{4}-\d{2}-\d{2}/);
     expect(cfg.basis.length).toBeGreaterThan(0);
+    // The studies measured contact and qualification, not close rates (D-069): the page must say these are assumptions.
+    expect(cfg.basis).toMatch(/assumptions, not research/);
+    expect(cfg.basis).toMatch(/did not measure jobs won/);
   });
 
   it("rejects a missing response habit", () => {
