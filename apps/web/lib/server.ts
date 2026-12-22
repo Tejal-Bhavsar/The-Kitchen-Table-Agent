@@ -176,6 +176,10 @@ export function workerFunctions() {
         ...(send ? { send } : {}),
         ...(meetingDeps() ? { meetings: meetingDeps()! } : {}),
       },
+      alert: {
+        ...(send ? { send } : {}),
+        ...(process.env.PUBLIC_BASE_URL ? { baseUrl: process.env.PUBLIC_BASE_URL } : {}),
+      },
     },
   });
 }

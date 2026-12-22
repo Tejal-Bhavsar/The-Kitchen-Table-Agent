@@ -192,6 +192,31 @@ describe("the whole lead workflow (webhook → lead → facts → score → HubS
     const scores = await db.query<{ tier: string; trigger: string }>("select tier, trigger from scores");
     expect(scores.rows).toEqual([{ tier: "A", trigger: "submission" }]);
   });
+
+  it("a Tier A lead alerts a rep once, right after scoring (D-068)", async () => {
+    const db = await migratedDb();
+    const q = fakeQueue();
+    await receiveHubSpotWebhook(signedRequest([contactCreated(101)]), { db, queue: q.queue, clientSecret: SECRET, nowMs: NOW });
+    const hs = fakeHubSpot({ "101": { ...mikeContact(), website: "example-fence.test", kta_lead_source: "demo_form",
+      kta_calculator_json: JSON.stringify({ trade: "fencing", avgJobValueUsd: 8000, materialCostPct: 40, laborCostPct: 25, leadsPerMonth: 40, costPerLeadUsd: 60, closeRatePct: 20, responseHabit: "next_day" }) } });
+    const server = createHubSpotMcpServer({ hubspot: new HubSpotClient({ token: "pat-na1-test", fields: fields(), fetch: hs.fetch }), scoringConfig: scoringConfig(), log: dbCallLog(db), killSwitchOn: () => false });
+    const mcp = await connectMcpClient(server);
+    const { createMcpContactReader } = await import("../../src/ingest/mcp-contact-reader.ts");
+    const sent: Array<{ to: string; subject: string }> = [];
+    const sender = { async send(e: { to: string; subject: string }) { sent.push(e); return { id: "em_1" }; } };
+    const fn = createFunctions({
+      db,
+      contacts: await createMcpContactReader(mcp),
+      enrich: { fetcher: fakeSite(), model: fakeModel(), guardrails: guard(), mcp: async () => mcp, calculatorConfig, alert: { send: { sender, demoInbox: "me@example.com" } } },
+    })[0]!;
+    const run = () => new InngestTestEngine({ function: fn, events: [{ name: LEAD_RECEIVED, data: q.sent[0]!.data as unknown as Record<string, unknown> }] }).execute();
+    const { result, error } = await run();
+    expect(error).toBeUndefined();
+    expect(result).toMatchObject({ tier: "A", alertStatus: "sent" });
+    await run();
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ to: "me@example.com", subject: expect.stringContaining("Tier A lead") });
+  });
 });
 
 void scoreAndWrite;

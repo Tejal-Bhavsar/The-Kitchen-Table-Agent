@@ -1,6 +1,7 @@
 import type { CalculatorConfig } from "@kta/core";
 import type { Client } from "@modelcontextprotocol/client";
 import { Inngest, NonRetriableError } from "inngest";
+import { alertRepForLead, type AlertDeps } from "../alert/rep-alert.ts";
 import type { Db } from "../db.ts";
 import { extractFactsForLead, scoreAndWrite, type ExtractDeps } from "../extract/enrich-lead.ts";
 import { ModelConfigError } from "../extract/fact-model.ts";
@@ -35,6 +36,8 @@ export interface EnrichDeps extends Omit<ExtractDeps, "db"> {
   calculatorConfig: CalculatorConfig;
   /** Step 7a: draft the first reply and park it for approval. */
   reply?: Omit<ReplyDeps, "db" | "guardrails">;
+  /** Tier A leads alert a rep at once (D-068). */
+  alert?: Omit<AlertDeps, "db" | "guardrails">;
 }
 
 export function createFunctions(deps: { db: Db; contacts: ContactReader; enrich?: EnrichDeps }) {
@@ -88,11 +91,21 @@ export function createFunctions(deps: { db: Db; contacts: ContactReader; enrich?
       );
       console.info(JSON.stringify({ msg: "lead scored", leadId, tier: score.tier, fit: score.fit, intent: score.intent, reusedFacts: facts.reused }));
 
+      // Before the draft, so a rep hears about a hot lead as soon as it is scored.
+      const alert = enrich.alert;
+      const alerted =
+        alert && score.tier === "A"
+          ? await step.run("alert-rep", async () =>
+              alertRepForLead(leadId, facts.submission, score, { db: deps.db, guardrails: enrich.guardrails, ...alert }, { portalId: data.portalId }),
+            )
+          : undefined;
+      if (alerted) console.info(JSON.stringify({ msg: "rep alert", leadId, status: alerted.status }));
+
       const reply = enrich.reply;
       const draft = reply
         ? await step.run("draft-reply", async () => draftReplyForLead(leadId, facts, score, { db: deps.db, guardrails: enrich.guardrails, ...reply }))
         : undefined;
-      return { ...created, tier: score.tier, fit: score.fit, intent: score.intent, ...(draft ? { draftStatus: draft.status } : {}) };
+      return { ...created, tier: score.tier, fit: score.fit, intent: score.intent, ...(draft ? { draftStatus: draft.status } : {}), ...(alerted ? { alertStatus: alerted.status } : {}) };
     },
   );
 
