@@ -29,6 +29,9 @@ Does fact extraction work on real contractor websites, not just the fake ones in
 | After the "not a franchise" code check, run 1 | 116 / 119 (97.5%) | 0 | 54 / 57 | 4 | $0.02 |
 | After the "not a franchise" code check, run 2 | 115 / 119 (96.6%) | 0 | 53 / 57 | 6 | $0.02 |
 | After the "not a franchise" code check, run 3 | 113 / 119 (95.0%) | 0 | 51 / 57 | 7 | $0.02 |
+| Entities decoded, fresh live read, run 1 | 116 / 119 (97.5%) | 0 | 54 / 57 | 7 | $0.02 |
+| Entities decoded, fresh live read, run 2 | 116 / 119 (97.5%) | 0 | 54 / 57 | 6 | $0.02 |
+| Entities decoded, fresh live read, run 3 | 117 / 119 (98.3%) | 0 | 55 / 57 | 8 | $0.02 |
 
 All runs after the latest fixes pass, including on a fresh live read of all 17 sites. Suite 2 on the fake sites still passes (98.2%, 0 invented).
 
@@ -39,6 +42,7 @@ All runs after the latest fixes pass, including on a fresh live read of all 17 s
 3. **Three invented facts:** a per-job "one crew" read as the company's crew count; a franchisee given the whole brand's "200+ showrooms"; "not a franchise" claimed without evidence. Fixed with a code check (franchise answers must quote franchising) and two prompt lines.
 4. **"Suite #1" counted as one location.** Numbers inside addresses no longer count.
 5. **A comparison read as "not a franchise"** (found on a live re-read): "plan differently than a national franchise" is not the site saying it is not one. A prompt line made it rarer; a code check (a negative word right before "franchise") stopped it.
+7. **Leftover web codes** such as `&middot;` and `&raquo;` (160 on the real pages) reached the model as raw text. The common ones are now decoded; none are left on a fresh read.
 6. **A fence company called "other"** because it also builds decks. The main trade is now the one the site names itself by; that site is right on every run since.
 
 ## Known limits

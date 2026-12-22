@@ -4,7 +4,13 @@
  * never sees is a favourite place to hide instructions for an AI.
  */
 
-const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ndash: "–", mdash: "—", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“" };
+/** Named entities real contractor sites use (counted on the real-site snapshots, D-067). Unknown ones are left as written. */
+const ENTITIES: Record<string, string> = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ndash: "–", mdash: "—", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“",
+  middot: "·", bull: "•", hellip: "…", raquo: "»", laquo: "«", rsaquo: "›", lsaquo: "‹", rarr: "→", larr: "←",
+  copy: "©", reg: "®", trade: "™", times: "×", deg: "°", frac12: "½", frac14: "¼", frac34: "¾", cent: "¢", pound: "£", euro: "€",
+  ntilde: "ñ", Ntilde: "Ñ", eacute: "é", Eacute: "É", aacute: "á", iacute: "í", oacute: "ó", uacute: "ú", uuml: "ü", ouml: "ö", auml: "ä", ccedil: "ç",
+};
 
 export function decodeEntities(s: string): string {
   return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => {
@@ -12,7 +18,7 @@ export function decodeEntities(s: string): string {
       const code = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
       return Number.isFinite(code) && code > 0 && code < 0x110000 ? String.fromCodePoint(code) : "";
     }
-    return ENTITIES[e.toLowerCase()] ?? m;
+    return ENTITIES[e] ?? ENTITIES[e.toLowerCase()] ?? m;
   });
 }
 
